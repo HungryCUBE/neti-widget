@@ -86,10 +86,32 @@ class ScreenshotTest {
         ).bitmap
 
     @Test
+    fun combinedOptions() {
+        val now = nsk(2026, 10, 26, 11, 11)
+        val demo = Demo.display(now)
+        val tiles = mutableListOf<Pair<String, Bitmap>>()
+        fun pair(id: String, label: String, vararg choices: Pair<String, String>) {
+            val style = Styles.byId(context, id)
+            val standard = render(style, demo, 316f, 168f, now)
+            val custom = render(style, demo, 316f, 168f, now, custom = StyleCustom(mapOf(*choices)))
+            check(!standard.sameAs(custom)) { id }
+            tiles += style.title to standard
+            tiles += label to custom
+        }
+        pair("oled", "Ticks · мята", "oledDial" to "ticks", "oledAccent" to "mint")
+        pair("nothing", "Тёмная · лаванда", "nothingTheme" to "dark", "nothingAccent" to "purple")
+        pair("neti", "Тёмная · контур", "netiTheme" to "dark", "netiTags" to "outline")
+        pair("minimal", "Графит · свой оттенок", "minimalTone" to "gray", "minimalAccent" to "custom", "minimalHue" to "32")
+        pair("terminal", "Amber", "terminalTone" to "amber")
+        pair("glass", "Дымчатое", "glassTone" to "smoke")
+        save("collection", sheet(tiles, columns = 2))
+    }
+
+    @Test
     fun personalization() {
         val now = nsk(2026, 10, 26, 11, 11)
         val demo = Demo.display(now)
-        for (id in listOf("notebook", "oled", "nothing", "neti", "minimal", "terminal", "glass", "frutiger")) {
+        for (id in listOf("oled", "nothing", "neti", "minimal", "terminal", "glass")) {
             val style = Styles.byId(context, id)
             check(style.id == id && style.options.isNotEmpty())
             val tiles = mutableListOf<Pair<String, Bitmap>>()

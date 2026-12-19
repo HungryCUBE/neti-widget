@@ -5,216 +5,44 @@
   "order": 60,
   "layout": "paper",
   "palette": {
-    "surface": "#FFFCF2",
-    "border": "@track",
-    "text": "#193868",
-    "secondary": "#375883",
-    "muted": "@secondary",
-    "accent": "#2656AC",
-    "track": "#1C5376A0",
-    "container": "@secondary",
-    "number": "@muted",
-    "marker": "#FFE476"
+    "surface": "#F8F2E6",
+    "border": "#E3D5BB",
+    "text": "#2F261C",
+    "secondary": "#6D5A43",
+    "muted": "#8B6E48",
+    "accent": "#E2A196",
+    "track": "#E8DCC6",
+    "container": "#5B4A36",
+    "number": "@muted"
   },
   "background": {
-    "radius": 21,
+    "radius": 14,
     "clip": true,
     "layers": [
-      {
-        "type": "solid",
-        "color": "@surface"
-      }
+      {"type": "solid", "color": "@surface"},
+      {"type": "rules", "offset": 23, "step": 24, "width": 1, "color": "@track"},
+      {"type": "line", "x": 28, "width": 1, "color": "@accent"}
     ],
-    "border": {
-      "width": 1,
-      "color": "@border"
-    }
+    "border": {"width": 1, "color": "@border"}
   },
   "typography": {
-    "header": {
-      "font": "inter_tight",
-      "size": 12,
-      "weight": 600,
-      "letterSpacing": 0,
-      "uppercase": false,
-      "color": "@muted"
-    },
-    "title": {
-      "font": "lora",
-      "size": 26,
-      "weight": 500,
-      "letterSpacing": -0.01,
-      "lineHeight": 1.1,
-      "color": "@text"
-    },
-    "details": {
-      "font": "inter_tight",
-      "size": 14,
-      "weight": 500,
-      "color": "@secondary"
-    },
-    "nextTitle": {
-      "base": "details",
-      "size": 15,
-      "color": "@text",
-      "font": "lora"
-    },
-    "next": {
-      "font": "inter_tight",
-      "size": 13,
-      "weight": 400,
-      "color": "@container"
-    },
-    "counter": {
-      "font": "inter_tight",
-      "size": 13,
-      "weight": 600,
-      "lineHeight": 1,
-      "align": "end",
-      "color": "@text"
-    }
+    "header": {"font": "inter_tight", "size": 11, "weight": 600, "letterSpacing": 0.08, "uppercase": true, "color": "@muted"},
+    "title": {"font": "lora", "size": 30, "weight": 500, "letterSpacing": -0.01, "lineHeight": 1.1, "color": "@text"},
+    "details": {"font": "lora_italic", "size": 14, "weight": 400, "color": "@secondary"},
+    "nextTitle": {"base": "details", "size": 15, "color": "@text"},
+    "next": {"font": "inter_tight", "size": 13, "weight": 400, "color": "@container"},
+    "counter": {"font": "inter_tight", "size": 13, "weight": 600, "lineHeight": 1, "align": "end", "color": "@text"}
   },
-  "metrics": {
-    "textLeft": 18
-  },
+  "metrics": {"textLeft": 40},
   "strings": {
-    "roomLabel": "{room}",
     "headerNone": "{status}",
-    "headerLesson": "{numLabel} · до {end}",
+    "headerLesson": "Сейчас · до {end}",
     "headerUpcoming": "{status} · в {start}",
     "headerNextDay": "{dayLabel} · в {start}",
-    "numberBadge": "",
-    "details": [
-      "{room}",
-      "{type}",
-      "{subgroup}"
-    ],
-    "detailsNextDay": {
-      "first": [
-        "{type}, аудитория {room}",
-        "аудитория {room}",
-        "{type}"
-      ]
-    },
-    "nextPrefix": "{nextStart} — ",
-    "counterFormat": "{m} мин"
+    "numberBadge": "№ {num}",
+    "details": {"first": ["{type}, аудитория {room}", "аудитория {room}", "{type}"]},
+    "detailsNextDay": {"first": ["{type}, аудитория {room}", "аудитория {room}", "{type}"]},
+    "nextPrefix": "{nextStart} — "
   },
-  "backdrop": {
-    "layers": [
-      {
-        "type": "solid",
-        "color": "#D7CAB2"
-      }
-    ]
-  },
-  "variants": {
-    "paperTone:cream": {
-      "palette": {
-        "surface": "#FFFCF2",
-        "text": "#193868",
-        "secondary": "#375883",
-        "accent": "#2656AC",
-        "marker": "#FFE476",
-        "track": "#1C5376A0"
-      }
-    },
-    "paperTone:pink": {
-      "palette": {
-        "surface": "#FFF6F8",
-        "text": "#67253F",
-        "secondary": "#834660",
-        "accent": "#B03B68",
-        "marker": "#FFBDCD",
-        "track": "#20BF6C8C"
-      }
-    },
-    "paperTone:green": {
-      "palette": {
-        "surface": "#F3F9EE",
-        "text": "#183F34",
-        "secondary": "#365C4E",
-        "accent": "#247058",
-        "marker": "#BBEB98",
-        "track": "#20527C61"
-      }
-    },
-    "paperTone:gray": {
-      "palette": {
-        "surface": "#F7F7F6",
-        "text": "#202226",
-        "secondary": "#44484D",
-        "accent": "#42464D",
-        "marker": "#D1D4D7",
-        "track": "#203D444D"
-      }
-    },
-    "paperTone:night": {
-      "palette": {
-        "surface": "#202537",
-        "text": "#F4F6FF",
-        "secondary": "#D5DDF2",
-        "accent": "#94D7FF",
-        "marker": "#365981",
-        "track": "#24A0C8FF"
-      }
-    },
-    "paperGrid:grid": {
-      "flags": {
-        "grid": true
-      }
-    },
-    "paperGrid:lines": {
-      "flags": {
-        "lines": true
-      }
-    },
-    "paperGrid:dots": {
-      "flags": {
-        "dots": true
-      }
-    },
-    "paperGrid:plain": {
-      "flags": {
-        "plain": true
-      }
-    }
-  },
-  "options": {
-    "paperTone": {
-      "type": "choice",
-      "label": "Бумага",
-      "default": "cream",
-      "values": [
-        "cream",
-        "pink",
-        "green",
-        "gray",
-        "night"
-      ],
-      "labels": {
-        "cream": "Классика",
-        "pink": "Сакура",
-        "green": "Шалфей",
-        "gray": "Графит",
-        "night": "Ночь"
-      }
-    },
-    "paperGrid": {
-      "type": "choice",
-      "label": "Разметка",
-      "default": "grid",
-      "values": [
-        "grid",
-        "lines",
-        "dots",
-        "plain"
-      ],
-      "labels": {
-        "grid": "Клетка",
-        "lines": "Линейка",
-        "dots": "Точки",
-        "plain": "Чистая"
-      }
-    }
-  }
+  "backdrop": {"layers": [{"type": "solid", "color": "#D7CAB2"}]}
 }

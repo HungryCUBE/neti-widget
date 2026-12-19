@@ -126,6 +126,13 @@ jobs:
             echo "status: ${{ job.status }}"
             echo "run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           } > "$R/status.txt"
+          python3 - <<'PY' > "$R/tests.txt"
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          for module in ["core", "app"]:
+              suites = [ET.parse(f).getroot() for f in Path(module, "build/test-results").glob("*/TEST-*.xml")]
+              print(module, {k: sum(int(s.get(k, 0)) for s in suites) for k in ["tests", "failures", "errors", "skipped"]})
+          PY
           cp apk-check.txt "$R/" 2>/dev/null || true
           if [ -f build.log ]; then
             grep -E '^e: |^w: .*deprecated|error:|FAILED|What went wrong|^> |BUILD |Exception|Error|expected|at io\.github' build.log | head -400 > "$R/errors.txt" || true

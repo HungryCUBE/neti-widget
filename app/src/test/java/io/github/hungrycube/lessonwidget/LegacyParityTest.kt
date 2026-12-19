@@ -78,6 +78,22 @@ class LegacyParityTest {
     }
 
     @Test
+    fun redesignedStylesAcrossScheduleStates() {
+        val renderer = WidgetRenderer(context)
+        for (id in listOf("oled", "terminal")) {
+            val style = Styles.byId(context, id)
+            for ((w, h) in listOf(148f to 168f, 316f to 120f, 316f to 168f, 316f to 340f)) {
+                val images = states().map { (_, display, time) ->
+                    val image = renderer.render(style, display, w, h, RenderMode.WIDGET, nowMillis = time, density = 1f)
+                    check(image.description.isNotBlank())
+                    image.bitmap
+                }
+                check(images.any { !it.sameAs(images.first()) }) { "$id $w × $h" }
+            }
+        }
+    }
+
+    @Test
     fun jsonStylesMatchOldRenderer() {
         val legacy = LegacyRenderer(context)
         val renderer = WidgetRenderer(context)
@@ -85,8 +101,8 @@ class LegacyParityTest {
         val sizes = listOf(316f to 168f, 316f to 120f, 260f to 168f, 300f to 200f)
         val failures = ArrayList<String>()
         var compared = 0
-        // Эти три макета изменены намеренно. Их проверяет ScreenshotTest.personalization.
-        for (old in LegacyStyles.all.filterNot { it.id in setOf("oled", "notebook", "terminal") }) {
+        // Эти два макета изменены намеренно. Их проверяет ScreenshotTest.personalization.
+        for (old in LegacyStyles.all.filterNot { it.id in setOf("oled", "terminal") }) {
             val style = Styles.byId(context, old.id)
             assertTrue("нет стиля ${old.id}", style.id == old.id)
             for ((name, d, now) in states()) {

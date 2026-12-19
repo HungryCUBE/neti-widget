@@ -17,6 +17,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.contentDescription
 import io.github.hungrycube.lessonwidget.ui.design.easeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,6 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
@@ -195,7 +197,13 @@ fun StyleSetupScreen(
         onBack()
     }
     fun pickPhoto() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-    // Пока фото нет, превью — заглушка «Нажмите, чтобы выбрать фото»: нажатие в любом месте открывает галерею.
+    val tone = options["nothingTheme"] ?: options["minimalTone"]
+    val lightInk = tone == "dark" || tone == "gray" || tone == "black" || (tone == "auto" && androidx.compose.foundation.isSystemInDarkTheme())
+    val clear = options["nothingBg"] == "clear" || options["minimalBg"] == "clear"
+    val previewBg = if (clear) {
+        if (lightInk) Color(0xFF384156) else Color(0xFFDDD8CB)
+    } else c.previewBackdrop
+    // Пока фото нет, нажатие в любом месте превью открывает галерею.
     val tapToPick = style.usesPhoto && bitmap == null && !importing
 
     BackHandler(onBack = ::close)
@@ -215,7 +223,7 @@ fun StyleSetupScreen(
                     .height(if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 500) 116.dp else 210.dp)
                     .softShadow(c.segShadow, 26.dp, c.previewBackdrop, 8.dp, 4.dp)
                     .clip(RoundedCornerShape(26.dp))
-                    .background(c.previewBackdrop)
+                    .background(previewBg)
                     .then(if (tapToPick) Modifier.bounceClick(onClickLabel = "Выбрать фото", onClick = ::pickPhoto) else Modifier),
                 contentAlignment = Alignment.Center,
             ) {
@@ -286,61 +294,62 @@ fun StyleSetupScreen(
                 }
             }
             Column(Modifier.weight(1f).verticalScroll(scroll)) {
-            if (style.usesPhoto) {
-                Row(
-                    Modifier.padding(top = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    PillButton(
-                        "Выбрать из галереи",
-                        onClick = ::pickPhoto,
-                        kind = PillKind.Primary,
-                        icon = LucideIcons.image,
-                        height = Dims.pillTall,
-                        loading = importing,
-                        modifier = Modifier.weight(1f),
-                    )
-                    CircleButton(
-                        LucideIcons.flip,
-                        "Отразить фото",
-                        onClick = { frame = frame.copy(flip = !frame.flip, focusX = 1f - frame.focusX) },
-                        enabled = bitmap != null,
-                        size = Dims.pillTall,
-                        iconSize = 18.dp,
-                    )
+                if (style.usesPhoto) {
+                    Row(
+                        Modifier.padding(top = 14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PillButton(
+                            "Выбрать из галереи",
+                            onClick = ::pickPhoto,
+                            kind = PillKind.Primary,
+                            icon = LucideIcons.image,
+                            height = Dims.pillTall,
+                            loading = importing,
+                            modifier = Modifier.weight(1f),
+                        )
+                        CircleButton(
+                            LucideIcons.flip,
+                            "Отразить фото",
+                            onClick = { frame = frame.copy(flip = !frame.flip, focusX = 1f - frame.focusX) },
+                            enabled = bitmap != null,
+                            size = Dims.pillTall,
+                            iconSize = 18.dp,
+                        )
+                    }
+                    error?.let { Text(it, style = Type.caption, color = c.warn, modifier = Modifier.padding(top = 8.dp)) }
+                    if (bitmap == null && !importing) {
+                        Hint(
+                            "Фото ещё не выбрано — нажмите на превью или «Выбрать из галереи». Фото хранится только на телефоне, в уменьшенной копии.",
+                            Modifier.padding(top = 10.dp),
+                        )
+                    }
                 }
-                error?.let { Text(it, style = Type.caption, color = c.warn, modifier = Modifier.padding(top = 8.dp)) }
-                if (bitmap == null && !importing) {
-                    Hint(
-                        "Фото ещё не выбрано — нажмите на превью или «Выбрать из галереи». Фото хранится только на телефоне, в уменьшенной копии.",
-                        Modifier.padding(top = 10.dp),
-                    )
-                }
-            }
-            if (style.options.isNotEmpty()) {
-                Column(Modifier.padding(top = 20.dp).animateContentSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    for ((name, o) in style.options) {
-                        if (name == style.id + "Hue" && options[style.id + "Accent"] != "custom") continue
-                        if (name == "netiAccent" && options["netiTags"] == "mono") continue
-                        val update = { v: String -> options = options + (name to v) }
-                        if (o.type == "choice" && o.values.size <= 3) {
-                            OptionRow(o, options[name].orEmpty(), update)
-                        } else {
-                            AppCard(padding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
+                if (style.options.isNotEmpty()) {
+                    Column(Modifier.padding(top = 20.dp).animateContentSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        for ((name, o) in style.options) {
+                            if (name == style.id + "Hue" && options[style.id + "Accent"] != "custom") continue
+                            if (name == "netiAccent" && options["netiTags"] == "mono") continue
+                            val update = { v: String -> options = options + (name to v) }
+                            if (o.type == "choice" && o.values.size <= 3) {
                                 OptionRow(o, options[name].orEmpty(), update)
+                            } else {
+                                AppCard(padding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
+                                    OptionRow(o, options[name].orEmpty(), update)
+                                }
                             }
                         }
                     }
                 }
-            }
-            if (!style.usesPhoto) {
-                Text("Вернуть исходное оформление", style = Type.label, color = c.primary,
-                    modifier = Modifier.padding(top = 12.dp).bounceClick {
-                        options = ThemeLoader.optionValues(style.options, emptyMap())
-                    }.padding(vertical = 14.dp))
-            }
-            Hint("Изменения применяются сразу.", Modifier.padding(top = 20.dp))
+                if (clear) Hint("На рабочем столе под текстом будут ваши обои. Подберите светлую или тёмную тему для читаемости.", Modifier.padding(top = 12.dp))
+                if (!style.usesPhoto) {
+                    Text("Вернуть исходное оформление", style = Type.label, color = c.primary,
+                        modifier = Modifier.padding(top = 12.dp).bounceClick {
+                            options = ThemeLoader.optionValues(style.options, emptyMap())
+                        }.padding(vertical = 14.dp))
+                }
+                Hint("Изменения применяются сразу.", Modifier.padding(top = 20.dp))
             }
         }
     }
@@ -354,7 +363,8 @@ private fun OptionRow(o: OptionSpec, value: String, onChange: (String) -> Unit) 
     when (o.type) {
         "choice" -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SectionLabel(o.label)
-            if (o.values.size > 3) ChoiceGrid(o, value, onChange)
+            if (o.label == "Акцент" && o.values.containsAll(swatches.keys)) AccentGrid(o, value, onChange)
+            else if (o.values.size > 3) ChoiceGrid(o, value, onChange)
             else Segmented(
                 options = o.values,
                 selected = value,
@@ -379,7 +389,11 @@ private fun OptionRow(o: OptionSpec, value: String, onChange: (String) -> Unit) 
                 },
                 track = { slider ->
                     val fraction = (slider.value - o.min) / (o.max - o.min).coerceAtLeast(1f)
-                    Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(c.clearBg)) {
+                    val track = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp))
+                    if (o.unit == "°") {
+                        val colors = remember { (0..360 step 30).map { Color.hsv(it.toFloat(), .68f, .98f) } }
+                        Box(track.background(Brush.horizontalGradient(colors)))
+                    } else Box(track.background(c.clearBg)) {
                         Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(6.dp).background(c.primary))
                     }
                 },
@@ -404,7 +418,7 @@ private val swatches = mapOf(
 @Composable
 private fun ChoiceGrid(o: OptionSpec, value: String, onChange: (String) -> Unit) {
     val c = appColors
-    val columns = if (o.values.size == 4 || o.label == "Акцент") 2 else 3
+    val columns = if (o.values.size == 4) 2 else 3
     val rows = o.values.chunked(columns)
     for (row in rows) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -418,10 +432,6 @@ private fun ChoiceGrid(o: OptionSpec, value: String, onChange: (String) -> Unit)
                     .heightIn(min = 44.dp).padding(horizontal = 4.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)) {
-                    if (o.label == "Акцент") swatches[key]?.let {
-                        Box(Modifier.size(14.dp).background(Color(it), CircleShape)
-                            .border(1.dp, c.text.copy(alpha = .18f), CircleShape))
-                    }
                     Text(o.labels[key] ?: key, style = Type.label, fontSize = 13.sp,
                         color = if (active) c.onPrimary else c.text)
                 }
@@ -429,4 +439,24 @@ private fun ChoiceGrid(o: OptionSpec, value: String, onChange: (String) -> Unit)
             repeat(columns - row.size) { Box(Modifier.weight(1f)) }
         }
     }
+}
+
+
+@Composable
+private fun AccentGrid(o: OptionSpec, value: String, onChange: (String) -> Unit) {
+    val c = appColors
+    Row(Modifier.fillMaxWidth()) {
+        for ((key, rgb) in swatches) {
+            val active = key == value
+            val ring by animateColorAsState(if (active) c.primary else Color.Transparent, tween(170), label = "swatch")
+            Box(Modifier.weight(1f).height(48.dp)
+                .semantics { selected = active; contentDescription = o.labels[key] ?: key }
+                .bounceClick(role = androidx.compose.ui.semantics.Role.RadioButton) { onChange(key) },
+                contentAlignment = Alignment.Center) {
+                Box(Modifier.size(38.dp).border(2.dp, ring, CircleShape).padding(5.dp)
+                    .background(Color(rgb), CircleShape).border(1.dp, c.text.copy(alpha = .15f), CircleShape))
+            }
+        }
+    }
+    ChoiceGrid(o.copy(values = o.values.filterNot { it in swatches }), value, onChange)
 }

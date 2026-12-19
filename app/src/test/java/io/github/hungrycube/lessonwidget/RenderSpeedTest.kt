@@ -35,6 +35,21 @@ class RenderSpeedTest {
         val lines = ArrayList<String>()
         Styles.reload()
         var t = System.nanoTime()
+        val nothing = Styles.byId(context, "nothing")
+        check(nothing.id == "nothing")
+        lines += "Только Nothing: ${(System.nanoTime() - t) / 1_000_000} мс"
+        val pixel = WidgetRenderer(context)
+        val sample = Demo.display(System.currentTimeMillis())
+        for (pass in 1..3) {
+            for ((w, h) in listOf(179.43f to 202.29f, 404.12f to 110f)) {
+                t = System.nanoTime()
+                pixel.render(nothing, sample, w, h, RenderMode.WIDGET, density = 2.625f)
+                val ms = (System.nanoTime() - t) / 1_000_000
+                lines += "Nothing $w × $h, проход $pass — $ms мс"
+                assertTrue(lines.last(), ms < 3000)
+            }
+        }
+        t = System.nanoTime()
         val styles = Styles.all(context)
         lines += "Загрузка ${styles.size} стилей: ${(System.nanoTime() - t) / 1_000_000} мс"
 

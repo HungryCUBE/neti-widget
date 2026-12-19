@@ -192,8 +192,8 @@ class AppScreenshotTest {
     fun personalizedScreens() {
         for ((id, choices) in listOf(
             "oled" to mapOf("oledDial" to "ticks", "oledAccent" to "mint"),
-            "notebook" to mapOf("paperTone" to "pink", "paperGrid" to "dots"),
-            "frutiger" to mapOf("frutigerMode" to "aurora"),
+            "minimal" to mapOf("minimalTone" to "gray", "minimalAccent" to "custom"),
+            "neti" to mapOf("netiTags" to "outline"),
         )) {
             val style = Styles.byId(context, id)
             shot("setup_$id", dark = id == "oled", wait = 60) {
