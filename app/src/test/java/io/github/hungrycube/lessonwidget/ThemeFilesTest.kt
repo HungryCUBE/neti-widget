@@ -41,6 +41,15 @@ class ThemeFilesTest {
     }
 
     @Test
+    fun oledFallsBackToClassicAndKeepsAccent() {
+        val options = Styles.byId(context, "oled").options
+        assertEquals(listOf("classic", "ticks"), options.getValue("oledDial").values)
+        val restored = ThemeLoader.optionValues(options, mapOf("oledDial" to "removed", "oledAccent" to "mint"))
+        assertEquals("classic", restored["oledDial"])
+        assertEquals("mint", restored["oledAccent"])
+    }
+
+    @Test
     fun everyAssetThemeLoadsWithoutProblems() {
         val files = context.assets.list("themes")!!.filter { it.endsWith(".json") }
         assertEquals(12, files.size)

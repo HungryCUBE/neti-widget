@@ -424,10 +424,10 @@ fun Frame.ringProgress(cx: Float, cy: Float, rr: Float, value: Float?) {
         p.stroke.color = ps.fill.paintColor
         p.stroke.shader = ps.fill.gradient?.shader(box.left, box.top, box.right, box.bottom)
         p.canvas.drawArc(box, -90f, 360f * prog, false, p.stroke)
-        if (flag("orbit") || flag("tip")) {
+        if (flag("tip")) {
             val a = Math.toRadians(prog * 360.0 - 90)
             p.circle(cx + kotlin.math.cos(a).toFloat() * rr, cy + kotlin.math.sin(a).toFloat() * rr,
-                if (flag("orbit")) 4f else ps.width * .62f, ps.fill.paintColor)
+                ps.width * .62f, ps.fill.paintColor)
         }
         p.stroke.shader = null
     }

@@ -185,14 +185,6 @@
         "stack": true
       }
     },
-    "oledDial:orbit": {
-      "flags": {
-        "orbit": true
-      },
-      "progress": {
-        "width": 2
-      }
-    },
     "oledDial:ticks": {
       "flags": {
         "ticks": true
@@ -268,12 +260,10 @@
       "default": "classic",
       "values": [
         "classic",
-        "orbit",
         "ticks"
       ],
       "labels": {
         "classic": "Classic",
-        "orbit": "Orbit",
         "ticks": "Ticks"
       }
     },
