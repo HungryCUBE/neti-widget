@@ -189,6 +189,21 @@ class AppScreenshotTest {
     }
 
     @Test
+    fun personalizedScreens() {
+        for ((id, choices) in listOf(
+            "oled" to mapOf("oledDial" to "ticks", "oledAccent" to "mint"),
+            "notebook" to mapOf("paperTone" to "pink", "paperGrid" to "dots"),
+            "frutiger" to mapOf("frutigerMode" to "aurora"),
+        )) {
+            val style = Styles.byId(context, id)
+            shot("setup_$id", dark = id == "oled", wait = 60) {
+                StyleSetupScreen(style, StyleDraft(choices, PhotoFrame()), null, WidgetPhotos.draft(context, "test"),
+                    316f, 168f, { now -> previewDisplay(context, "ЭМ-63", null, now) }, {}, {})
+            }
+        }
+    }
+
+    @Test
     fun photoSetupPlaceholder() {
         val style = Styles.byId(context, "photo")
         val draft = WidgetPhotos.draft(context, "test")

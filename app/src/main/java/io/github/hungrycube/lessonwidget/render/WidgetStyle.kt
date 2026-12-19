@@ -56,12 +56,32 @@ class WidgetStyle internal constructor(
         val values = ThemeLoader.optionValues(options, chosen)
         val optionForms = options.keys.mapNotNull { name ->
             val o = options.getValue(name)
-            if (o.type == "range") null else "$name:${values[name]}"
+            val value = when {
+                values[name] != "auto" -> values[name]
+                name == "minimalTone" -> if (sources.night) "gray" else "warm"
+                name == "nothingTheme" || name == "netiTheme" -> if (sources.night) "dark" else "light"
+                else -> values[name]
+            }
+            if (o.type == "range") null else "$name:$value"
         }
         val tone = if (options.isEmpty() && spec(forms).tone == null) null else ThemeLoader.tone(spec(forms + optionForms), sources)
         // Фото ещё не выбрано — последним, поверх подложки и цвета текста, вариант-заглушка photo:none.
         val noPhoto = ThemeLoader.NO_PHOTO.takeIf { usesPhoto && photo == null }
-        return ThemeLoader.resolve(spec(forms + listOfNotNull(tone) + optionForms + listOfNotNull(noPhoto)), sources, assets, widget, values, photo)
+        var resolved = spec(forms + listOfNotNull(tone) + optionForms + listOfNotNull(noPhoto))
+        val accent = values[id + "Accent"]
+        if (accent != null && accent != "original" && values["netiTags"] != "mono") {
+            val color = if (accent == "custom") {
+                val hue = values[id + "Hue"]?.toFloatOrNull() ?: 214f
+                "#%06X".format(android.graphics.Color.HSVToColor(floatArrayOf(hue, .68f, .98f)) and 0xFFFFFF)
+            } else resolved.palette.getValue("accent")
+            val against = if (values["nothingBg"] == "clear") {
+                if (resolved.palette["text"] == "#FFFFFF") "#181818" else "#FFFFFF"
+            } else "@surface"
+            val readable = if (accent == "wall") "contrast(@wallpaper.primary, against: $against, min: 4.5) | contrast(#89B4FF, against: $against, min: 4.5)"
+                else "contrast($color, against: $against, min: 4.5)"
+            resolved = resolved.copy(palette = resolved.palette + ("accent" to readable))
+        }
+        return ThemeLoader.resolve(resolved, sources, assets, widget, values, photo)
     }
 
     override fun toString() = "WidgetStyle($id)"
@@ -113,7 +133,27 @@ object Styles {
     fun all(context: Context): List<WidgetStyle> = catalog(context).styles
 
     /** Стиль по id; если его нет или файл сломан — стиль по умолчанию. */
+    private val bundled = ConcurrentHashMap<String, WidgetStyle>()
+
+    // При старте по будильнику загружаем только выбранный встроенный стиль.
+    // Импорт, наследование и диагностика по-прежнему используют полный каталог.
     fun byId(context: Context, id: String?): WidgetStyle {
+        val key = id ?: DEFAULT_ID
+        if (catalog == null && key.matches(Regex("[a-z0-9_]+"))) {
+            bundled[key]?.let { return it }
+            val app = context.applicationContext
+            val file = "$ASSET_DIR/$key.json"
+            val raw = try {
+                app.assets.open(file).bufferedReader().use { ThemeLoader.parse(it.readText(), file) }
+            } catch (_: java.io.IOException) { null } catch (_: ThemeException) { null }
+            if (raw != null && "extends" !in raw) {
+                val st = build(app, "assets/$file", listOf(defaults(app), raw), assetsFor(app, null), Problems(), quick = true)
+                if (st?.id == key) {
+                    bundled[key] = st
+                    return st
+                }
+            }
+        }
         val all = all(context)
         return all.firstOrNull { it.id == id } ?: all.firstOrNull { it.id == DEFAULT_ID } ?: all.firstOrNull() ?: fallback(context)
     }
@@ -134,6 +174,7 @@ object Styles {
 
     /** Перечитать файлы (после импорта). */
     fun reload() {
+        bundled.clear()
         catalog = null
         FontCache.clear()
     }
@@ -260,14 +301,14 @@ object Styles {
         return build(context, source, chain, assets, problems)
     }
 
-    private fun build(context: Context, source: String, chain: List<JsonObject>, assets: ThemeAssets, problems: Problems): WidgetStyle? {
+    private fun build(context: Context, source: String, chain: List<JsonObject>, assets: ThemeAssets, problems: Problems, quick: Boolean = false): WidgetStyle? {
         val local = Problems()
         val fontExists = { name: String -> FontCache.exists(context, name) }
         val variantForms = ThemeLoader.variantForms(chain)
         // Все сочетания форм размера, и с каждым — каждый вариант тона и настроек по отдельности
         // (все сочетания всех вариантов — это сотни проверок на запуске).
         val others = variantForms.filter { it !in ThemeLoader.FORMS }
-        val combos = subsets(variantForms.filter { it in ThemeLoader.FORMS }).flatMap { s -> listOf(s) + others.map { s + it } }
+        val combos = if (quick) listOf(emptyList<String>()) else subsets(variantForms.filter { it in ThemeLoader.FORMS }).flatMap { s -> listOf(s) + others.map { s + it } }
         var base: ThemeSpec? = null
         for (forms in combos) {
             try {

@@ -9,6 +9,15 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import io.github.hungrycube.lessonwidget.ui.design.easeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -197,14 +206,13 @@ fun StyleSetupScreen(
         Column(
             Modifier
                 .weight(1f)
-                .verticalScroll(scroll)
                 .navigationBarsPadding()
                 .padding(start = Dims.side, end = Dims.side, top = 6.dp, bottom = 28.dp),
         ) {
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(210.dp)
+                    .height(if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 500) 116.dp else 210.dp)
                     .softShadow(c.segShadow, 26.dp, c.previewBackdrop, 8.dp, 4.dp)
                     .clip(RoundedCornerShape(26.dp))
                     .background(c.previewBackdrop)
@@ -260,7 +268,10 @@ fun StyleSetupScreen(
                         }
                         overlay?.let { Image(it, contentDescription = "Превью виджета", modifier = Modifier.fillMaxSize()) }
                     } else if (full != null) {
-                        Image(full, contentDescription = "Превью виджета", modifier = Modifier.fillMaxSize())
+                        if (style.usesPhoto) Image(full, "Превью виджета", Modifier.fillMaxSize())
+                        else Crossfade(full, animationSpec = tween(220, easing = easeOut), label = "widgetStyle") {
+                            Image(it, "Превью виджета", Modifier.fillMaxSize())
+                        }
                     } else {
                         CircularProgressIndicator(color = Color.White)
                     }
@@ -274,6 +285,7 @@ fun StyleSetupScreen(
                     )
                 }
             }
+            Column(Modifier.weight(1f).verticalScroll(scroll)) {
             if (style.usesPhoto) {
                 Row(
                     Modifier.padding(top = 14.dp),
@@ -307,10 +319,12 @@ fun StyleSetupScreen(
                 }
             }
             if (style.options.isNotEmpty()) {
-                Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(Modifier.padding(top = 20.dp).animateContentSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     for ((name, o) in style.options) {
+                        if (name == style.id + "Hue" && options[style.id + "Accent"] != "custom") continue
+                        if (name == "netiAccent" && options["netiTags"] == "mono") continue
                         val update = { v: String -> options = options + (name to v) }
-                        if (o.type == "choice") {
+                        if (o.type == "choice" && o.values.size <= 3) {
                             OptionRow(o, options[name].orEmpty(), update)
                         } else {
                             AppCard(padding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
@@ -320,7 +334,14 @@ fun StyleSetupScreen(
                     }
                 }
             }
+            if (!style.usesPhoto) {
+                Text("Вернуть исходное оформление", style = Type.label, color = c.primary,
+                    modifier = Modifier.padding(top = 12.dp).bounceClick {
+                        options = ThemeLoader.optionValues(style.options, emptyMap())
+                    }.padding(vertical = 14.dp))
+            }
             Hint("Изменения применяются сразу.", Modifier.padding(top = 20.dp))
+            }
         }
     }
 }
@@ -333,7 +354,8 @@ private fun OptionRow(o: OptionSpec, value: String, onChange: (String) -> Unit) 
     when (o.type) {
         "choice" -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SectionLabel(o.label)
-            Segmented(
+            if (o.values.size > 3) ChoiceGrid(o, value, onChange)
+            else Segmented(
                 options = o.values,
                 selected = value,
                 label = { o.labels[it] ?: it },
@@ -369,6 +391,42 @@ private fun OptionRow(o: OptionSpec, value: String, onChange: (String) -> Unit) 
                 o.hint?.let { Text(it, style = Type.small, color = c.sec) }
             }
             AppSwitch(value == "on", onCheckedChange = { onChange(if (it) "on" else "off") }, contentDescription = o.label)
+        }
+    }
+}
+
+
+private val swatches = mapOf(
+    "ice" to 0xFFA8C7FA, "mint" to 0xFF75EBC6, "lime" to 0xFFC2F970,
+    "orange" to 0xFFFF9F43, "red" to 0xFFFF7373, "purple" to 0xFFC4ABFF,
+)
+
+@Composable
+private fun ChoiceGrid(o: OptionSpec, value: String, onChange: (String) -> Unit) {
+    val c = appColors
+    val columns = if (o.values.size == 4 || o.label == "Акцент") 2 else 3
+    val rows = o.values.chunked(columns)
+    for (row in rows) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (key in row) {
+                val active = key == value
+                val bg by animateColorAsState(if (active) c.primary else c.soft, tween(190), label = "choice")
+                val shape = RoundedCornerShape(14.dp)
+                Row(Modifier.weight(1f).clip(shape).background(bg)
+                    .semantics { selected = active }
+                    .bounceClick(role = androidx.compose.ui.semantics.Role.RadioButton) { onChange(key) }
+                    .heightIn(min = 44.dp).padding(horizontal = 4.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)) {
+                    if (o.label == "Акцент") swatches[key]?.let {
+                        Box(Modifier.size(14.dp).background(Color(it), CircleShape)
+                            .border(1.dp, c.text.copy(alpha = .18f), CircleShape))
+                    }
+                    Text(o.labels[key] ?: key, style = Type.label, fontSize = 13.sp,
+                        color = if (active) c.onPrimary else c.text)
+                }
+            }
+            repeat(columns - row.size) { Box(Modifier.weight(1f)) }
         }
     }
 }

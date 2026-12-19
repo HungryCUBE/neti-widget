@@ -244,7 +244,7 @@ fun SettingsScreen(onBack: () -> Unit, onChangeGroup: () -> Unit) {
                                 StyleCustom(defaults.options, photo)
                             }
                         },
-                        refresh = defaults,
+                        refresh = defaults.copy(options = defaults.options - "netiTheme" - "nothingTheme"),
                     )
                     val selected = Styles.byId(context, style)
                     if (selected.needsSetup) {
@@ -254,7 +254,7 @@ fun SettingsScreen(onBack: () -> Unit, onChangeGroup: () -> Unit) {
                             kind = PillKind.Outline,
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        Hint("Новый виджет сразу получит это фото и настройки, их можно поменять у каждого виджета отдельно.")
+                        Hint("Новые виджеты получат это оформление. Каждый можно настроить отдельно.")
                     }
                 }
                 SettingsSection("Обновления") { UpdateCard() }

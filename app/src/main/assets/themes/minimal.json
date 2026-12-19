@@ -203,19 +203,21 @@
   "options": {
     "minimalTone": {
       "type": "choice",
-      "label": "Бумага и фон",
+      "label": "Фон",
       "default": "warm",
       "values": [
         "warm",
         "white",
         "gray",
-        "black"
+        "black",
+        "auto"
       ],
       "labels": {
         "warm": "Тёплый",
         "white": "Белый",
         "gray": "Графит",
-        "black": "Чёрный"
+        "black": "Чёрный",
+        "auto": "Система"
       }
     },
     "minimalAccent": {
@@ -274,6 +276,13 @@
         "normal": "Обычные",
         "thin": "Тонкие"
       }
+    },
+    "minimalHue": {
+      "type": "range",
+      "label": "Свой оттенок",
+      "default": "214",
+      "max": 359,
+      "unit": "°"
     }
   }
 }

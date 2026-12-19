@@ -11,11 +11,13 @@
       "default": "light",
       "values": [
         "light",
-        "dark"
+        "dark",
+        "auto"
       ],
       "labels": {
         "light": "Светлая",
-        "dark": "Тёмная"
+        "dark": "Тёмная",
+        "auto": "Система"
       }
     },
     "netiAccent": {
@@ -65,6 +67,13 @@
         "outline": "Контур",
         "wall": "Обои"
       }
+    },
+    "netiHue": {
+      "type": "range",
+      "label": "Свой оттенок",
+      "default": "214",
+      "max": 359,
+      "unit": "°"
     }
   },
   "palette": {
@@ -241,7 +250,9 @@
       }
     },
     "netiTags:mono": {
-      "flags": {"adaptiveTags":true},
+      "flags": {
+        "adaptiveTags": true
+      },
       "palette": {
         "badge": "@text",
         "tag1": "@text",
@@ -251,7 +262,9 @@
       }
     },
     "netiTags:accent": {
-      "flags": {"adaptiveTags":true},
+      "flags": {
+        "adaptiveTags": true
+      },
       "palette": {
         "badge": "@accent",
         "tag1": "@accent",
@@ -265,7 +278,9 @@
       }
     },
     "netiTags:wall": {
-      "flags": {"adaptiveTags":true},
+      "flags": {
+        "adaptiveTags": true
+      },
       "palette": {
         "badge": "@wallpaper.primary | #476999",
         "tag1": "@wallpaper.primary | #476999",

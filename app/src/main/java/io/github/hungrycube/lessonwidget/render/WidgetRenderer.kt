@@ -53,6 +53,7 @@ class WidgetRenderer(private val context: Context) {
         custom: StyleCustom? = null,
         /** Подмена цветов обоев (primary, secondary, tertiary) — для скриншотов на разных обоях. */
         wallpaper: List<Int?>? = null,
+        trace: ((String) -> Unit)? = null,
     ): Rendered {
         // Размера нет (виджет только что добавили) — стандартный 4×2.
         val sized = widthDp > 0f && heightDp > 0f
@@ -65,6 +66,7 @@ class WidgetRenderer(private val context: Context) {
         // Плотность пикселей ограничена: у виджетов есть лимит на размер картинок.
         var wanted = min(density, 3f)
         if (totalW * totalH * wanted * wanted > maxPixels) wanted = sqrt(maxPixels / (totalW * totalH))
+        trace?.invoke("память")
         val (bitmap, scale) = allocate(totalW, totalH, wanted)
 
         val canvas = Canvas(bitmap)
@@ -75,10 +77,12 @@ class WidgetRenderer(private val context: Context) {
         val size = Adaptive.classify(w - 2 * inset, h - 2 * inset, style.adapt, style.sizes)
         val photo = custom?.photo
         val sources = ColorSources(context, dynamicColor, photo, size.width / size.height, wallpaper)
+        trace?.invoke("палитра и макет")
         val theme = style.theme(size.forms, sources, widget = mode == RenderMode.WIDGET, custom?.options.orEmpty(), photo)
         if (mode == RenderMode.PREVIEW) theme.backdrop?.let { Backgrounds.draw(painter, it, 0f, 0f, totalW, totalH, mode) }
         canvas.translate(margin + inset, margin + inset)
         if (size.scale != 1f) canvas.scale(size.scale, size.scale)
+        trace?.invoke("рисование на Canvas")
         Frame(painter, theme, display, size.width, size.height, mode, nowMillis, size).draw()
         return Rendered(bitmap, describe(display))
     }

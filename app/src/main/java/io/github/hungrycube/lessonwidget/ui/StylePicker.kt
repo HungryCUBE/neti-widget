@@ -74,12 +74,12 @@ fun rememberNow(): Long {
 }
 
 private val WidgetStyle.themeKey: String?
-    get() = options.keys.singleOrNull()?.takeIf { key ->
-        key in setOf("netiTheme", "nothingTheme") && !usesPhoto && options.getValue(key).values == listOf("light", "dark")
+    get() = options.keys.firstOrNull { key ->
+        key in setOf("netiTheme", "nothingTheme") && !usesPhoto && options.getValue(key).values == listOf("light", "dark", "auto")
     }
 
 val WidgetStyle.needsSetup: Boolean
-    get() = usesPhoto || (options.isNotEmpty() && themeKey == null)
+    get() = usesPhoto || options.isNotEmpty()
 
 /**
  * Карточки стилей с живым превью — картинки рисует тот же код, что и виджет, на фоне-примере стиля.
@@ -101,8 +101,10 @@ fun StylePicker(
     val c = appColors
     val now = rememberNow()
     val renderer = remember(context) { WidgetRenderer(context) }
-    val styles = Styles.all(context)
-    val previews by produceState<Map<String, ImageBitmap>>(emptyMap(), now, refresh) {
+    val styles by produceState<List<WidgetStyle>>(emptyList(), context) {
+        value = withContext(Dispatchers.Default) { Styles.all(context) }
+    }
+    val previews by produceState<Map<String, ImageBitmap>>(emptyMap(), now, refresh, styles) {
         value = withContext(Dispatchers.Default) {
             val d = display(now)
             buildMap {
@@ -113,7 +115,7 @@ fun StylePicker(
                             density = 2f, custom = customFor(st)).bitmap.asImageBitmap())
                     } else {
                         for (tone in st.options.getValue(key).values) {
-                            val custom = StyleCustom(mapOf(key to tone))
+                            val custom = StyleCustom(customFor(st)?.options.orEmpty() + (key to tone))
                             put("${st.id}:$tone", renderer.render(st, d, 316f, 168f, RenderMode.PREVIEW,
                                 nowMillis = now, density = 2f, custom = custom).bitmap.asImageBitmap())
                         }
@@ -125,7 +127,7 @@ fun StylePicker(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         for (st in styles) {
             val key = st.themeKey
-            val tone = if (key != null && options[key] == "dark") "dark" else "light"
+            val tone = key?.let { options[it] } ?: "light"
             val previewId = if (key == null) st.id else "${st.id}:$tone"
             val isSelected = st.id == selected
             val shape = RoundedCornerShape(Dims.styleCardRadius)
@@ -165,11 +167,11 @@ fun StylePicker(
                     Segmented(
                         options = st.options.getValue(key).values,
                         selected = tone,
-                        label = { if (it == "dark") "Тёмная" else "Светлая" },
+                        label = { st.options.getValue(key).labels[it] ?: it },
                         onSelect = { if (it != tone) onTheme(key, it) },
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                         height = 36.dp,
-                        themePicker = true,
+                        themePicker = false,
                     )
                 }
             }

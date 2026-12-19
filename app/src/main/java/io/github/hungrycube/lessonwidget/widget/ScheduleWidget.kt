@@ -108,7 +108,7 @@ private fun WidgetContent(context: Context, appWidgetId: Int) {
  * картинки вместе больше полутора экранов (4 байта на пиксель), а в SizeMode.Exact картинок
  * столько, сколько размеров сообщил лаунчер (обычно портрет и ландшафт).
  */
-private fun bitmapBudget(context: Context, options: Bundle): Float {
+internal fun bitmapBudget(context: Context, options: Bundle): Float {
     val dm = context.resources.displayMetrics
     val screen = dm.widthPixels.toFloat() * dm.heightPixels
     val sizes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

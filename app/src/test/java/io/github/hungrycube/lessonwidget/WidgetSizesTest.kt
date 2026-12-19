@@ -143,6 +143,23 @@ class WidgetSizesTest {
     }
 
     @Test
+    fun pixel6NothingBothSizes() = runBlocking {
+        val now = System.currentTimeMillis()
+        val st = Styles.byId(context, "nothing")
+        assertEquals("nothing", st.id)
+        val state = io.github.hungrycube.lessonwidget.widget.WidgetState(44, "ЭМ-63", st, null, Demo.display(now))
+        val p = SizeF(179.42857f, 202.28572f)
+        val l = SizeF(394.66666f, 107.42857f)
+        val sizes = WidgetSizes.pick(listOf(p, p, l, l), 179, 107, 394, 202)!!
+        val stages = mutableListOf<String>()
+        val views = WidgetUpdater.bitmapViews(context, state, sizes, android.os.Bundle(), now) { stages.add(it) }
+        val image = views.apply(context, FrameLayout(context)) as ImageView
+        assertShown(image, p.width / p.height)
+        assertTrue(image.hasOnClickListeners())
+        assertEquals(2, stages.count { it.endsWith("упаковка") })
+    }
+
+    @Test
     fun portraitScreenShowsPortraitPicture() {
         assertShown(shownImage(21), 340f / 170f)
         assertTrue(CrashLog.entries(context).isEmpty())

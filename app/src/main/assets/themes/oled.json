@@ -135,7 +135,11 @@
     ]
   },
   "variants": {
-    "oledDial:classic": {"flags":{"tip":true}},
+    "oledDial:classic": {
+      "flags": {
+        "tip": true
+      }
+    },
     "short": {
       "metrics": {
         "ringDiameter": 60
@@ -301,6 +305,13 @@
         "wall": "Обои",
         "custom": "Свой"
       }
+    },
+    "oledHue": {
+      "type": "range",
+      "label": "Свой оттенок",
+      "default": "214",
+      "max": 359,
+      "unit": "°"
     }
   }
 }

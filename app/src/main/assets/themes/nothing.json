@@ -11,11 +11,13 @@
       "default": "light",
       "values": [
         "light",
-        "dark"
+        "dark",
+        "auto"
       ],
       "labels": {
         "light": "Светлая",
-        "dark": "Тёмная"
+        "dark": "Тёмная",
+        "auto": "Система"
       }
     },
     "nothingAccent": {
@@ -59,6 +61,13 @@
         "solid": "Плотная",
         "clear": "Без фона"
       }
+    },
+    "nothingHue": {
+      "type": "range",
+      "label": "Свой оттенок",
+      "default": "214",
+      "max": 359,
+      "unit": "°"
     }
   },
   "palette": {

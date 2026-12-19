@@ -130,7 +130,7 @@ class ConfigureActivity : ComponentActivity() {
         WidgetConfigs(app).set(
             appWidgetId,
             config.copy(
-                options = draft.options.takeIf { style.options.isNotEmpty() },
+                options = draft.options.takeIf { it.isNotEmpty() },
                 photo = draft.frame.takeIf { style.usesPhoto },
             ),
         )
@@ -320,7 +320,7 @@ private fun ConfigureScreen(appWidgetId: Int, setupOnly: Boolean, onApply: (Widg
                                 StyleCustom(draft.options, if (st.usesPhoto) WidgetPhotos.input(photoFile, draft.frame) else null)
                             }
                         },
-                        refresh = draft,
+                        refresh = draft.copy(options = draft.options - "netiTheme" - "nothingTheme"),
                     )
                     val selected = Styles.byId(context, style)
                     if (selected.needsSetup) {
