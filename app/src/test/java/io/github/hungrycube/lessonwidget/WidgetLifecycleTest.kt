@@ -99,6 +99,27 @@ class WidgetLifecycleTest {
     }
 
     @Test
+    fun legacyStyleStaysWithItsWidgetOnly() {
+        context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit()
+            .putString("default_style", "nothing").putBoolean("short_titles", false)
+            .putString("default_options", """{"nothingTheme":"auto","nothingAccent":"red"}""").apply()
+        context.getSharedPreferences("widgets", Context.MODE_PRIVATE).edit().putString("w_44", "{}").apply()
+        val configs = WidgetConfigs(context)
+        val old = checkNotNull(configs.get(44))
+        assertEquals("nothing", old.style)
+        assertTrue(old.options?.get("nothingTheme") in listOf("light", "dark"))
+        assertEquals("red", old.options?.get("nothingAccent"))
+        assertEquals(false, old.shortTitles)
+        configs.set(45, WidgetConfig(style = "glass"))
+        assertEquals(true, configs.get(45)?.shortTitles)
+        assertTrue(configs.get(45)?.options.isNullOrEmpty())
+        assertEquals(old, configs.get(44))
+        val intent = io.github.hungrycube.lessonwidget.widget.configureIntent(context, 45)
+        assertEquals(45, intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1))
+        assertTrue(intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+    }
+
+    @Test
     fun addWithoutSizeAndConfig() {
         bindWidget(1)
         launcherAdds(1)
@@ -133,8 +154,7 @@ class WidgetLifecycleTest {
         )
         ScheduleRepository(context).save(schedule)
         Settings(context).defaultGroup = "ЭМ-63"
-        Settings(context).shortTitles = false
-        WidgetConfigs(context).set(3, WidgetConfig(style = "terminal"))
+        WidgetConfigs(context).set(3, WidgetConfig(style = "terminal", shortTitles = false))
         bindWidget(3, Bundle().apply {
             putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 316)
             putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 316)

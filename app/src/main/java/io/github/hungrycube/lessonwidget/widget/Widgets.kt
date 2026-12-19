@@ -42,24 +42,20 @@ object Widgets {
         val settings = Settings(context)
         val cfg = WidgetConfigs(context).get(appWidgetId)
         val group = cfg?.group ?: settings.defaultGroup
-        val style = Styles.byId(context, cfg?.style ?: settings.defaultStyle)
+        val style = Styles.byId(context, cfg?.style ?: Styles.DEFAULT_ID)
         val subgroup = (cfg?.subgroup ?: settings.subgroup).takeIf { it > 0 }
-        val display = displayFor(context, group, subgroup, nowMillis, settings.shortTitles)
-        return WidgetState(appWidgetId, group, style, subgroup, display, customFor(context, style, appWidgetId, cfg, settings))
+        val display = displayFor(context, group, subgroup, nowMillis, cfg?.shortTitles ?: true)
+        return WidgetState(appWidgetId, group, style, subgroup, display, customFor(context, style, appWidgetId, cfg))
     }
 
-    /**
-     * Настройки стиля и фото виджета: свои, а если их нет — по умолчанию из настроек приложения
-     * (так новый виджет со «Своим фото» по умолчанию сразу получает это фото).
-     */
-    fun customFor(context: Context, style: WidgetStyle, appWidgetId: Int?, cfg: WidgetConfig?, settings: Settings = Settings(context)): StyleCustom? {
+    private fun customFor(context: Context, style: WidgetStyle, appWidgetId: Int?, cfg: WidgetConfig?): StyleCustom? {
         if (style.options.isEmpty() && !style.usesPhoto) return null
         val photo = if (style.usesPhoto) {
-            WidgetPhotos.input(WidgetPhotos.fileFor(context, appWidgetId), cfg?.photo ?: settings.defaultPhoto)
+            WidgetPhotos.input(WidgetPhotos.fileFor(context, appWidgetId), cfg?.photo ?: io.github.hungrycube.lessonwidget.data.PhotoFrame())
         } else {
             null
         }
-        return StyleCustom(cfg?.options ?: settings.defaultOptions, photo)
+        return StyleCustom(cfg?.options.orEmpty(), photo)
     }
 
     fun displayFor(context: Context, group: String?, subgroup: Int?, nowMillis: Long, shortTitles: Boolean): WidgetDisplay {

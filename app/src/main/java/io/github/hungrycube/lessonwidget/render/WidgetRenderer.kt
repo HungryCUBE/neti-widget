@@ -37,6 +37,15 @@ class WidgetRenderer(private val context: Context) {
         const val MAX_PIXELS = 1_500_000f
     }
 
+    /** Подложка из тех же слоёв, что и в галерее. Сам виджет в редакторе сохраняет свои пропорции. */
+    fun previewBackdrop(style: WidgetStyle, options: Map<String, String>): Bitmap {
+        val bitmap = Bitmap.createBitmap(712, 416, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap).apply { scale(2f, 2f) }
+        val theme = style.theme(emptyList(), ColorSources(context, style.id != "wallpaper"), false, options)
+        theme.backdrop?.let { Backgrounds.draw(Painter(context, canvas, bitmap), it, 0f, 0f, 356f, 208f, RenderMode.PREVIEW) }
+        return bitmap
+    }
+
     fun render(
         style: WidgetStyle,
         display: WidgetDisplay,

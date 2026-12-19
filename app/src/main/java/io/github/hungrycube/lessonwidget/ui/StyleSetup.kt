@@ -48,7 +48,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -98,7 +97,6 @@ import io.github.hungrycube.lessonwidget.ui.design.softShadow
 import java.io.File
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -106,10 +104,9 @@ import kotlinx.coroutines.withContext
 data class StyleDraft(val options: Map<String, String>, val frame: PhotoFrame, val newPhoto: File? = null)
 
 /**
- * Настройка стиля для виджета (или для виджетов по умолчанию): своё фото с кадром и настройки стиля из его файла.
+ * Настройка стиля для виджета: своё фото с кадром и настройки стиля из его файла.
  * Превью рисует тот же код, что и виджет, под пропорции виджета [widthDp]×[heightDp].
  * [currentPhoto] — фото, которое уже есть; новое из галереи кладётся в [draftFile].
- * Кнопки «Готово» нет: каждое изменение сразу уходит в [onChange] (кадр — когда палец отпущен), «Назад» просто закрывает.
  */
 @Composable
 fun StyleSetupScreen(
@@ -122,6 +119,9 @@ fun StyleSetupScreen(
     display: (Long) -> WidgetDisplay,
     onChange: (StyleDraft) -> Unit,
     onBack: () -> Unit,
+    onDone: ((StyleDraft) -> Unit)? = null,
+    shortTitles: Boolean = true,
+    onShortTitles: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     val c = appColors
@@ -143,18 +143,18 @@ fun StyleSetupScreen(
     fun renderWith(photo: PhotoInput?): ImageBitmap? = runCatching {
         WidgetRenderer(context).render(
             style, display(now), widthDp, heightDp, RenderMode.WIDGET,
-            nowMillis = now, density = 2f, custom = StyleCustom(options, photo),
+            nowMillis = now, density = 2f, dynamicColor = style.id != "wallpaper", custom = StyleCustom(options, photo),
         ).bitmap.asImageBitmap()
     }.getOrNull()
     // Полное превью и кадр, для которого оно нарисовано. Пока палец двигает фото, не перерисовывается:
     // целиком виджет рисуется сотни миллисекунд, и фото шло бы за пальцем рывками.
-    val preview by produceState<Pair<PhotoFrame, ImageBitmap?>?>(null, bitmap, options, frame, now, dragging) {
+    val preview by produceState<Pair<PhotoFrame, ImageBitmap?>?>(null, bitmap, options, frame, now, dragging, shortTitles) {
         if (dragging) return@produceState
         val f = frame
         value = f to withContext(Dispatchers.Default) { renderWith(bitmap?.let { PhotoInput(it, f.focusX, f.focusY, f.flip) }) }
     }
     // Текст и подложка без самого фото — поверх фото, которое во время перетаскивания рисуется прямо на экране.
-    val overlay by produceState<ImageBitmap?>(null, bitmap, options, now) {
+    val overlay by produceState<ImageBitmap?>(null, bitmap, options, now, shortTitles) {
         val f = frame
         value = withContext(Dispatchers.Default) { bitmap?.let { renderWith(PhotoInput(it, f.focusX, f.focusY, f.flip, visible = false)) } }
     }
@@ -182,14 +182,7 @@ fun StyleSetupScreen(
             }
         }
     }
-    // Изменения применяются сразу; пока палец двигает фото — не дёргаем виджет на каждый пиксель.
-    val change by rememberUpdatedState(onChange)
     var closing by remember { mutableStateOf(false) }
-    LaunchedEffect(options, frame, newPhoto, version, dragging, closing) {
-        if (closing || dragging) return@LaunchedEffect
-        delay(250)
-        change(StyleDraft(options, frame, newPhoto))
-    }
     fun close() {
         if (closing) return
         closing = true
@@ -197,12 +190,10 @@ fun StyleSetupScreen(
         onBack()
     }
     fun pickPhoto() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-    val tone = options["nothingTheme"] ?: options["minimalTone"]
-    val lightInk = tone == "dark" || tone == "gray" || tone == "black" || (tone == "auto" && androidx.compose.foundation.isSystemInDarkTheme())
     val clear = options["nothingBg"] == "clear" || options["minimalBg"] == "clear"
-    val previewBg = if (clear) {
-        if (lightInk) Color(0xFF384156) else Color(0xFFDDD8CB)
-    } else c.previewBackdrop
+    val backdrop by produceState<ImageBitmap?>(null, style, options) {
+        value = withContext(Dispatchers.Default) { WidgetRenderer(context).previewBackdrop(style, options).asImageBitmap() }
+    }
     // Пока фото нет, нажатие в любом месте превью открывает галерею.
     val tapToPick = style.usesPhoto && bitmap == null && !importing
 
@@ -210,7 +201,11 @@ fun StyleSetupScreen(
     val scroll = rememberScrollState()
     val showDivider by remember { derivedStateOf { scroll.value > 0 } }
     Column(Modifier.fillMaxSize().background(c.bg)) {
-        ScreenHeader(style.title, ::close, divider = showDivider)
+        ScreenHeader(style.title, ::close, divider = showDivider) {
+            if (onDone != null) CircleButton(LucideIcons.check, "Готово", enabled = !importing, onClick = {
+                onDone(StyleDraft(options, frame, newPhoto))
+            })
+        }
         Column(
             Modifier
                 .weight(1f)
@@ -223,15 +218,11 @@ fun StyleSetupScreen(
                     .height(if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 500) 116.dp else 210.dp)
                     .softShadow(c.segShadow, 26.dp, c.previewBackdrop, 8.dp, 4.dp)
                     .clip(RoundedCornerShape(26.dp))
-                    .background(previewBg)
+                    .background(c.previewBackdrop)
                     .then(if (tapToPick) Modifier.bounceClick(onClickLabel = "Выбрать фото", onClick = ::pickPhoto) else Modifier),
                 contentAlignment = Alignment.Center,
             ) {
-                if (style.usesPhoto) {
-                    bitmap?.let {
-                        Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, alpha = 0.35f, modifier = Modifier.fillMaxSize())
-                    }
-                }
+                backdrop?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                 Box(
                     Modifier
                         .padding(horizontal = 12.dp, vertical = 22.dp)
@@ -343,13 +334,16 @@ fun StyleSetupScreen(
                     }
                 }
                 if (clear) Hint("На рабочем столе под текстом будут ваши обои. Подберите светлую или тёмную тему для читаемости.", Modifier.padding(top = 12.dp))
-                if (!style.usesPhoto) {
+                if (!style.usesPhoto && style.options.isNotEmpty()) {
                     Text("Вернуть исходное оформление", style = Type.label, color = c.primary,
                         modifier = Modifier.padding(top = 12.dp).bounceClick {
                             options = ThemeLoader.optionValues(style.options, emptyMap())
                         }.padding(vertical = 14.dp))
                 }
-                Hint("Изменения применяются сразу.", Modifier.padding(top = 20.dp))
+                Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Короткие названия", style = Type.button, color = c.text, modifier = Modifier.weight(1f))
+                    AppSwitch(shortTitles, onCheckedChange = onShortTitles, contentDescription = "Короткие названия предметов")
+                }
             }
         }
     }
@@ -416,7 +410,7 @@ private val swatches = mapOf(
 )
 
 @Composable
-private fun ChoiceGrid(o: OptionSpec, value: String, onChange: (String) -> Unit) {
+internal fun ChoiceGrid(o: OptionSpec, value: String, onChange: (String) -> Unit) {
     val c = appColors
     val columns = if (o.values.size == 4) 2 else 3
     val rows = o.values.chunked(columns)

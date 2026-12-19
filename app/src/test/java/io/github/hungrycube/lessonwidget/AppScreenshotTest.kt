@@ -78,7 +78,6 @@ class AppScreenshotTest {
             // Без сети: автоматическая проверка версии в тестах не нужна.
             lastUpdateCheck = System.currentTimeMillis()
             recentGroups = listOf("ЭМ-63", "АВТ-308", "ПМ-41")
-            defaultStyle = "glass"
         }
         setNow(nsk(2026, 10, 28, 10, 50))
     }
@@ -172,12 +171,18 @@ class AppScreenshotTest {
     @Test
     @Config(qualifiers = "w390dp-h3000dp-xhdpi")
     fun settings() {
-        val settings = Settings(context)
-        settings.defaultOptions = mapOf("nothingTheme" to "dark", "netiTheme" to "dark")
-        settings.defaultStyle = "nothing"
         shot("settings_light", dark = false, wait = 60) { SettingsScreen(onBack = {}, onChangeGroup = {}) }
-        settings.defaultStyle = "neti"
         shot("settings_dark", dark = true, wait = 60) { SettingsScreen(onBack = {}, onChangeGroup = {}) }
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h1400dp-xhdpi")
+    fun galleryDoesNotApplyOnOpen() {
+        val configs = io.github.hungrycube.lessonwidget.data.WidgetConfigs(context)
+        configs.set(44, io.github.hungrycube.lessonwidget.data.WidgetConfig(style = "glass", options = mapOf("glassTone" to "frost")))
+        shot("gallery", dark = false, wait = 55) {
+            io.github.hungrycube.lessonwidget.widget.ConfigureScreen(44, { _, _ -> error("Преждевременное сохранение") }, {})
+        }
     }
 
     @Test
@@ -198,7 +203,7 @@ class AppScreenshotTest {
             val style = Styles.byId(context, id)
             shot("setup_$id", dark = id == "oled", wait = 60) {
                 StyleSetupScreen(style, StyleDraft(choices, PhotoFrame()), null, WidgetPhotos.draft(context, "test"),
-                    316f, 168f, { now -> previewDisplay(context, "ЭМ-63", null, now) }, {}, {})
+                    316f, 168f, { now -> previewDisplay(context, "ЭМ-63", null, now) }, {}, {}, onDone = {})
             }
         }
     }

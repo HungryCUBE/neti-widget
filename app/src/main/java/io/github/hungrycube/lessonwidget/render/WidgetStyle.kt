@@ -56,12 +56,7 @@ class WidgetStyle internal constructor(
         val values = ThemeLoader.optionValues(options, chosen)
         val optionForms = options.keys.mapNotNull { name ->
             val o = options.getValue(name)
-            val value = when {
-                values[name] != "auto" -> values[name]
-                name == "minimalTone" -> if (sources.night) "gray" else "warm"
-                name == "nothingTheme" || name == "netiTheme" -> if (sources.night) "dark" else "light"
-                else -> values[name]
-            }
+            val value = values[name]
             if (o.type == "range") null else "$name:$value"
         }
         val tone = ThemeLoader.tone(spec(forms + optionForms), sources)

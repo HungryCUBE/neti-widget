@@ -41,20 +41,15 @@ import io.github.hungrycube.lessonwidget.data.ReleaseInfo
 import io.github.hungrycube.lessonwidget.data.ScheduleRepository
 import io.github.hungrycube.lessonwidget.data.Settings
 import io.github.hungrycube.lessonwidget.data.UpdateChecker
-import io.github.hungrycube.lessonwidget.data.WidgetPhotos
 import io.github.hungrycube.lessonwidget.data.humanMessage
 import io.github.hungrycube.lessonwidget.render.Demo
-import io.github.hungrycube.lessonwidget.render.StyleCustom
-import io.github.hungrycube.lessonwidget.render.Styles
 import io.github.hungrycube.lessonwidget.ui.design.AppCard
-import io.github.hungrycube.lessonwidget.ui.design.AppSwitch
 import io.github.hungrycube.lessonwidget.ui.design.Dims
 import io.github.hungrycube.lessonwidget.ui.design.Hint
 import io.github.hungrycube.lessonwidget.ui.design.LucideIcons
 import io.github.hungrycube.lessonwidget.ui.design.PillButton
 import io.github.hungrycube.lessonwidget.ui.design.PillKind
 import io.github.hungrycube.lessonwidget.ui.design.ScreenHeader
-import io.github.hungrycube.lessonwidget.ui.design.ScreenTransition
 import io.github.hungrycube.lessonwidget.ui.design.Segmented
 import io.github.hungrycube.lessonwidget.ui.design.SettingsSection
 import io.github.hungrycube.lessonwidget.ui.design.Type
@@ -65,8 +60,8 @@ import io.github.hungrycube.lessonwidget.widget.Widgets
 import kotlinx.coroutines.launch
 
 /** Данные для превью стилей: реальное расписание группы, а если его нет — момент из макета. */
-fun previewDisplay(context: Context, group: String?, subgroup: Int?, now: Long): WidgetDisplay {
-    val d = Widgets.displayFor(context, group, subgroup, now, Settings(context).shortTitles)
+fun previewDisplay(context: Context, group: String?, subgroup: Int?, now: Long, shortTitles: Boolean = true): WidgetDisplay {
+    val d = Widgets.displayFor(context, group, subgroup, now, shortTitles)
     return if (group == null || d.phase == Phase.NO_DATA) Demo.display(now) else d
 }
 
@@ -97,172 +92,75 @@ fun SettingsScreen(onBack: () -> Unit, onChangeGroup: () -> Unit) {
     val schedule = remember(group) { group?.let { ScheduleRepository(context).load(it) } }
     val subtitle = remember(group) { groupSubtitle(context, group) }
     var subgroup by remember { mutableIntStateOf(settings.subgroup) }
-    var style by remember { mutableStateOf(settings.defaultStyle) }
-    var short by remember { mutableStateOf(settings.shortTitles) }
-    // Стиль со своими настройками или фото, который настраивают как стиль по умолчанию.
-    var setupFor by remember { mutableStateOf<String?>(null) }
-    var defaults by remember { mutableStateOf(StyleDraft(settings.defaultOptions, settings.defaultPhoto)) }
-
     fun widgetsChanged() {
         scope.launch { WidgetUpdater.updateAll(context) }
     }
 
     val scroll = rememberScrollState()
     val showDivider by remember { derivedStateOf { scroll.value > 0 } }
-    ScreenTransition(setupFor, depth = { if (it == null) 0 else 1 }) { id ->
-        if (id != null) {
-            val draftFile = remember { WidgetPhotos.draft(context, WidgetPhotos.DEFAULT) }
-            StyleSetupScreen(
-                style = Styles.byId(context, id),
-                initial = defaults,
-                currentPhoto = WidgetPhotos.file(context, WidgetPhotos.DEFAULT).takeIf { it.isFile },
-                draftFile = draftFile,
-                widthDp = 316f,
-                heightDp = 168f,
-                display = { now -> previewDisplay(context, group, subgroup.takeIf { it > 0 }, now) },
-                // Всё применяется сразу: стиль становится стилем по умолчанию, фото и настройки сохраняются.
-                onChange = { d ->
-                    if (d.newPhoto?.isFile == true) WidgetPhotos.commitDraft(context, WidgetPhotos.DEFAULT, WidgetPhotos.DEFAULT)
-                    settings.defaultOptions = defaults.options + d.options
-                    settings.defaultPhoto = d.frame
-                    defaults = d.copy(options = settings.defaultOptions, newPhoto = null)
-                    style = id
-                    settings.defaultStyle = id
-                    widgetsChanged()
-                },
-                onBack = {
-                    draftFile.delete()
-                    setupFor = null
-                },
-            )
-            return@ScreenTransition
-        }
-
-        BackHandler(onBack = onBack)
-        Column(Modifier.fillMaxSize().background(c.bg)) {
-            ScreenHeader("Настройки", onBack, divider = showDivider)
-            Column(
-                Modifier
-                    .weight(1f)
-                    .verticalScroll(scroll)
-                    .navigationBarsPadding()
-                    .padding(start = Dims.side, end = Dims.side, top = 8.dp, bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(22.dp),
-            ) {
-                SettingsSection("Группа") {
-                    AppCard(padding = PaddingValues(start = 18.dp, top = 12.dp, end = 12.dp, bottom = 12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(group ?: "Не выбрана", style = Type.groupCode, color = c.text)
-                                Text(subtitle ?: if (group == null) "Выберите свою группу" else "НГТУ НЭТИ", style = Type.caption, color = c.sec)
-                            }
-                            PillButton(
-                                if (group == null) "Выбрать" else "Изменить",
-                                onClick = onChangeGroup,
-                                kind = if (group == null) PillKind.Primary else PillKind.Soft,
-                            )
+    BackHandler(onBack = onBack)
+    Column(Modifier.fillMaxSize().background(c.bg)) {
+        ScreenHeader("Настройки", onBack, divider = showDivider)
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(scroll)
+                .navigationBarsPadding()
+                .padding(start = Dims.side, end = Dims.side, top = 8.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(22.dp),
+        ) {
+            SettingsSection("Группа") {
+                AppCard(padding = PaddingValues(start = 18.dp, top = 12.dp, end = 12.dp, bottom = 12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(group ?: "Не выбрана", style = Type.groupCode, color = c.text)
+                            Text(subtitle ?: if (group == null) "Выберите свою группу" else "НГТУ НЭТИ", style = Type.caption, color = c.sec)
                         }
-                    }
-                }
-                // Подгруппы — по данным выбранной группы; если пары не делятся, секции нет.
-                val count = maxOf(schedule?.subgroupCount() ?: 0, subgroup)
-                if (count > 0) {
-                    SettingsSection("Подгруппа") {
-                        Segmented(
-                            options = listOf(0) + (1..count).toList(),
-                            selected = subgroup,
-                            label = { if (it == 0) "Все" else "$it" },
-                            onSelect = { n ->
-                                subgroup = n
-                                settings.subgroup = n
-                                widgetsChanged()
-                            },
+                        PillButton(
+                            if (group == null) "Выбрать" else "Изменить",
+                            onClick = onChangeGroup,
+                            kind = if (group == null) PillKind.Primary else PillKind.Soft,
                         )
-                        Hint("Пары другой подгруппы не показываются. Отдельному виджету можно выбрать свою.")
                     }
                 }
-                SettingsSection("Тема приложения") {
+            }
+            // Подгруппы — по данным выбранной группы; если пары не делятся, секции нет.
+            val count = maxOf(schedule?.subgroupCount() ?: 0, subgroup)
+            if (count > 0) {
+                SettingsSection("Подгруппа") {
                     Segmented(
-                        options = listOf("auto", "light", "dark"),
-                        selected = ThemeChoice.mode,
-                        label = {
-                            when (it) {
-                                "light" -> "Светлая"
-                                "dark" -> "Тёмная"
-                                else -> "Авто"
-                            }
-                        },
-                        onSelect = { ThemeChoice.set(context, it) },
-                    )
-                    Hint("«Авто» — как в системе. На виджет не влияет, у него свой стиль.")
-                }
-                SettingsSection("Виджет") {
-                    AppCard(padding = PaddingValues(start = 18.dp, top = 14.dp, end = 16.dp, bottom = 14.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("Короткие названия", style = Type.itemTitle, color = c.text)
-                                Text("На виджете «Мат. анализ» вместо «Математический анализ», в приложении — полные", style = Type.caption, color = c.sec)
-                            }
-                            AppSwitch(short, onCheckedChange = {
-                                short = it
-                                settings.shortTitles = it
-                                widgetsChanged()
-                            }, contentDescription = "Короткие названия предметов")
-                        }
-                    }
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("Стиль по умолчанию", style = Type.itemTitle, color = c.text)
-                        Hint("Для виджетов без своего стиля. Чтобы сменить стиль одного виджета, нажмите на него, затем на карандаш.")
-                    }
-                    StylePicker(
-                        selected = style,
-                        display = { now -> previewDisplay(context, group, subgroup.takeIf { it > 0 }, now) },
-                        onSelect = {
-                            val st = Styles.byId(context, it)
-                            if (st.needsSetup) {
-                                // Стиль со своими настройками или фото — сразу на экран настройки, там он и применяется.
-                                setupFor = it
-                            } else {
-                                style = it
-                                settings.defaultStyle = it
-                                widgetsChanged()
-                            }
-                        },
-                        options = defaults.options,
-                        onTheme = { key, tone ->
-                            defaults = defaults.copy(options = defaults.options + (key to tone))
-                            settings.defaultOptions = defaults.options
+                        options = listOf(0) + (1..count).toList(),
+                        selected = subgroup,
+                        label = { if (it == 0) "Все" else "$it" },
+                        onSelect = { n ->
+                            subgroup = n
+                            settings.subgroup = n
                             widgetsChanged()
                         },
-                        customFor = { st ->
-                            if (!st.usesPhoto && st.options.isEmpty()) {
-                                null
-                            } else {
-                                val photo = if (st.usesPhoto) WidgetPhotos.input(WidgetPhotos.file(context, WidgetPhotos.DEFAULT), defaults.frame) else null
-                                StyleCustom(defaults.options, photo)
-                            }
-                        },
-                        refresh = defaults.copy(options = defaults.options - "netiTheme" - "nothingTheme"),
                     )
-                    val selected = Styles.byId(context, style)
-                    if (selected.needsSetup) {
-                        PillButton(
-                            if (selected.usesPhoto) "Фото и настройки стиля" else "Настройки стиля",
-                            onClick = { setupFor = style },
-                            kind = PillKind.Outline,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Hint("Новые виджеты получат это оформление. Каждый можно настроить отдельно.")
-                    }
+                    Hint("Пары другой подгруппы не показываются. Отдельному виджету можно выбрать свою.")
                 }
-                SettingsSection("Обновления") { UpdateCard() }
-                SettingsSection("Автор и отзывы") { AuthorCard() }
-                SettingsSection("Виджет отстаёт?") { WidgetLagCard() }
-                SettingsSection("Отчёт об ошибке") { CrashReportCard() }
-                SettingsSection("О приложении") { AboutCard() }
             }
+            SettingsSection("Тема приложения") {
+                Segmented(
+                    options = listOf("auto", "light", "dark"),
+                    selected = ThemeChoice.mode,
+                    label = {
+                        when (it) {
+                            "light" -> "Светлая"
+                            "dark" -> "Тёмная"
+                            else -> "Авто"
+                        }
+                    },
+                    onSelect = { ThemeChoice.set(context, it) },
+                )
+                Hint("«Авто» — как в системе. На виджет не влияет, у него свой стиль.")
+            }
+            SettingsSection("Обновления") { UpdateCard() }
+            SettingsSection("Автор и отзывы") { AuthorCard() }
+            SettingsSection("Виджет отстаёт?") { WidgetLagCard() }
+            SettingsSection("Отчёт об ошибке") { CrashReportCard() }
+            SettingsSection("О приложении") { AboutCard() }
         }
     }
 }

@@ -21,7 +21,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import io.github.hungrycube.lessonwidget.ui.design.CircleButton
+import io.github.hungrycube.lessonwidget.data.PhotoFrame
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,7 +65,6 @@ import io.github.hungrycube.lessonwidget.ui.design.Type
 import io.github.hungrycube.lessonwidget.ui.design.appColors
 import io.github.hungrycube.lessonwidget.ui.design.bounceClick
 import io.github.hungrycube.lessonwidget.ui.groupSubtitle
-import io.github.hungrycube.lessonwidget.ui.needsSetup
 import io.github.hungrycube.lessonwidget.ui.previewDisplay
 import io.github.hungrycube.lessonwidget.work.RefreshScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -73,11 +74,6 @@ import kotlinx.coroutines.launch
 
 /** Настройка виджета: при добавлении на рабочий стол и по карандашу в приложении. */
 class ConfigureActivity : ComponentActivity() {
-
-    companion object {
-        /** Открыть сразу экран фото и настроек стиля (тап по виджету без фото). */
-        const val EXTRA_STYLE_SETUP = "io.github.hungrycube.lessonwidget.STYLE_SETUP"
-    }
 
     private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
 
@@ -91,39 +87,21 @@ class ConfigureActivity : ComponentActivity() {
             finish()
             return
         }
-        val setupOnly = intent?.getBooleanExtra(EXTRA_STYLE_SETUP, false) == true
-        setContent { AppTheme { ConfigureScreen(appWidgetId, setupOnly, onApply = ::apply, onClose = ::close) } }
+        setContent { AppTheme { ConfigureScreen(appWidgetId, onApply = ::apply, onClose = ::close) } }
     }
 
-    /** Хоть раз сохранили — виджет остаётся на рабочем столе. */
-    private var applied = false
-
-    /** Группа, расписание которой уже проверяли после выбора. */
-    private var checkedGroup: String? = null
-
     private fun close() {
-        // Выбранное, но не сохранённое фото не копится.
-        if (!applied) WidgetPhotos.draft(applicationContext, "$appWidgetId").delete()
+        WidgetPhotos.draft(applicationContext, "$appWidgetId").delete()
         finish()
     }
 
-    /** Сохраняет настройки виджета и сразу перерисовывает его: кнопки «Готово» нет. */
     private fun apply(config: WidgetConfig, draft: StyleDraft) {
         val app = applicationContext
         val settings = Settings(app)
         val key = "$appWidgetId"
-        val style = Styles.byId(app, config.style ?: settings.defaultStyle)
+        if (isFinishing) return
         try {
-            // Своё фото остаётся, даже если выбрали другой стиль: можно вернуться к нему без повторного выбора.
-            if (style.usesPhoto) {
-                val own = WidgetPhotos.file(app, key)
-                val default = WidgetPhotos.file(app, WidgetPhotos.DEFAULT)
-                when {
-                    draft.newPhoto?.isFile == true -> WidgetPhotos.commitDraft(app, key, key)
-                    // Новый виджет со «Своим фото» по умолчанию получает копию этого фото сразу.
-                    !own.isFile && default.isFile -> WidgetPhotos.copy(default, own)
-                }
-            }
+            if (draft.newPhoto?.isFile == true) WidgetPhotos.commitDraft(app, key, key)
         } catch (e: Exception) {
             CrashLog.record(app, "Своё фото виджета $appWidgetId", e)
         }
@@ -131,31 +109,30 @@ class ConfigureActivity : ComponentActivity() {
             appWidgetId,
             config.copy(
                 options = draft.options.takeIf { it.isNotEmpty() },
-                photo = draft.frame.takeIf { style.usesPhoto },
+                photo = draft.frame,
             ),
         )
         if (settings.defaultGroup == null && config.group != null) settings.defaultGroup = config.group
-        applied = true
+        WidgetPhotos.draft(app, key).delete()
         setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
 
         val id = appWidgetId
         val group = config.group ?: settings.defaultGroup
-        val download = group != null && group != checkedGroup
-        if (download) checkedGroup = group
+        finish()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 WidgetUpdater.update(app, id)
-                if (!download || group == null) return@launch
+                if (group == null) return@launch
                 val repo = ScheduleRepository(app)
                 if (repo.load(group) == null) {
                     try {
                         repo.refresh(group)
+                        WidgetUpdater.update(app, id)
                     } catch (e: Exception) {
                         RefreshScheduler.refreshNow(app)
                     }
                 }
                 repo.deleteUnused(Widgets.groupsInUse(app))
-                WidgetUpdater.update(app, id)
             } catch (e: Exception) {
                 // Без этого ошибка в фоне уронила бы всё приложение.
                 CrashLog.record(app, "Настройка виджета $id", e)
@@ -165,33 +142,29 @@ class ConfigureActivity : ComponentActivity() {
 }
 
 @Composable
-private fun ConfigureScreen(appWidgetId: Int, setupOnly: Boolean, onApply: (WidgetConfig, StyleDraft) -> Unit, onClose: () -> Unit) {
+internal fun ConfigureScreen(appWidgetId: Int, onApply: (WidgetConfig, StyleDraft) -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
     val c = appColors
     val settings = remember { Settings(context) }
     val existing = remember { WidgetConfigs(context).get(appWidgetId) }
     val appGroup = settings.defaultGroup
-    var useAppGroup by remember { mutableStateOf(existing?.group == null && appGroup != null) }
-    var ownGroup by remember { mutableStateOf(existing?.group) }
-    var picking by remember { mutableStateOf(appGroup == null && existing?.group == null) }
-    var style by remember { mutableStateOf(existing?.style ?: settings.defaultStyle) }
-    var subgroup by remember { mutableStateOf(existing?.subgroup) }
-    // Настройки стиля и кадр фото: свои у виджета, а у нового — как по умолчанию в приложении.
-    var draft by remember {
-        mutableStateOf(StyleDraft(existing?.options ?: settings.defaultOptions, existing?.photo ?: settings.defaultPhoto))
-    }
-    // С виджета без фото — сразу экран фото; «Назад» там закрывает настройку.
-    var setup by remember { mutableStateOf(setupOnly) }
+    var useAppGroup by rememberSaveable { mutableStateOf(existing?.group == null && appGroup != null) }
+    var ownGroup by rememberSaveable { mutableStateOf(existing?.group) }
+    var picking by rememberSaveable { mutableStateOf(appGroup == null && existing?.group == null) }
+    var style by rememberSaveable { mutableStateOf(existing?.style ?: Styles.DEFAULT_ID) }
+    var subgroup by rememberSaveable { mutableStateOf(existing?.subgroup) }
+    var short by rememberSaveable { mutableStateOf(existing?.shortTitles ?: true) }
+    var setup by rememberSaveable { mutableStateOf(false) }
     val draftFile = remember { WidgetPhotos.draft(context, "$appWidgetId") }
+    var draft by remember {
+        mutableStateOf(StyleDraft(existing?.options.orEmpty(), existing?.photo ?: PhotoFrame()))
+    }
     val currentPhoto = WidgetPhotos.fileFor(context, appWidgetId)
     val widgetSize = remember { widgetSizeDp(context, appWidgetId) }
 
-    // Всё применяется сразу: группа, подгруппа и стиль — как только выбраны.
-    fun config() = WidgetConfig(group = if (useAppGroup) null else ownGroup, style = style, subgroup = subgroup)
+    fun config() = WidgetConfig(group = if (useAppGroup) null else ownGroup, style = style, subgroup = subgroup, shortTitles = short)
     val hasGroup = (if (useAppGroup) appGroup else ownGroup) != null
-    LaunchedEffect(useAppGroup, ownGroup, style, subgroup) {
-        if (hasGroup) onApply(config(), draft)
-    }
+    fun merged(next: StyleDraft) = next.copy(options = draft.options + next.options)
 
     val scroll = rememberScrollState()
     val showDivider by remember { derivedStateOf { scroll.value > 0 } }
@@ -211,12 +184,12 @@ private fun ConfigureScreen(appWidgetId: Int, setupOnly: Boolean, onApply: (Widg
                 draftFile = draftFile,
                 widthDp = widgetSize.first,
                 heightDp = widgetSize.second,
-                display = { now -> previewDisplay(context, g, (subgroup ?: settings.subgroup).takeIf { it > 0 }, now) },
-                onChange = {
-                    draft = it.copy(options = draft.options + it.options)
-                    if (hasGroup) onApply(config(), draft)
-                },
-                onBack = { if (setupOnly) onClose() else setup = false },
+                display = { now -> previewDisplay(context, g, (subgroup ?: settings.subgroup).takeIf { it > 0 }, now, short) },
+                onChange = { draft = merged(it) },
+                onBack = { setup = false },
+                onDone = { onApply(config(), merged(it)) },
+                shortTitles = short,
+                onShortTitles = { short = it },
             )
             return@ScreenTransition
         }
@@ -246,7 +219,10 @@ private fun ConfigureScreen(appWidgetId: Int, setupOnly: Boolean, onApply: (Widg
                 onBack = onClose,
                 divider = showDivider,
                 backIcon = LucideIcons.close,
-                backDescription = "Закрыть",
+                backDescription = "Отменить",
+                actions = {
+                    CircleButton(LucideIcons.check, "Готово", enabled = hasGroup, onClick = { onApply(config(), draft) })
+                },
             )
             Column(
                 Modifier
@@ -256,6 +232,12 @@ private fun ConfigureScreen(appWidgetId: Int, setupOnly: Boolean, onApply: (Widg
                     .padding(start = Dims.side, end = Dims.side, top = 8.dp, bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(22.dp),
             ) {
+                if (existing != null && !picking) {
+                    PillButton("Открыть расписание", onClick = {
+                        context.startActivity(openAppIntent(context, appWidgetId, existing.group ?: appGroup))
+                        onClose()
+                    }, modifier = Modifier.fillMaxWidth())
+                }
                 SettingsSection("Группа") {
                     AppCard(padding = PaddingValues(0.dp)) {
                         if (appGroup != null) {
@@ -301,17 +283,12 @@ private fun ConfigureScreen(appWidgetId: Int, setupOnly: Boolean, onApply: (Widg
                     val photoFile = draft.newPhoto?.takeIf { it.isFile } ?: currentPhoto
                     StylePicker(
                         selected = style,
-                        display = { now -> previewDisplay(context, group, effectiveSubgroup, now) },
-                        onSelect = {
-                            style = it
-                            // У стиля есть свои настройки или фото — сразу на экран настройки.
-                            val st = Styles.byId(context, it)
-                            if (st.needsSetup) setup = true
-                        },
+                        display = { now -> previewDisplay(context, group, effectiveSubgroup, now, short) },
+                        onSelect = { style = it },
+                        onSetup = { setup = true },
                         options = draft.options,
                         onTheme = { key, tone ->
                             draft = draft.copy(options = draft.options + (key to tone))
-                            if (hasGroup) onApply(config(), draft)
                         },
                         customFor = { st ->
                             if (!st.usesPhoto && st.options.isEmpty()) {
@@ -320,19 +297,9 @@ private fun ConfigureScreen(appWidgetId: Int, setupOnly: Boolean, onApply: (Widg
                                 StyleCustom(draft.options, if (st.usesPhoto) WidgetPhotos.input(photoFile, draft.frame) else null)
                             }
                         },
-                        refresh = draft.copy(options = draft.options - "netiTheme" - "nothingTheme"),
+                        refresh = listOf(group, effectiveSubgroup, short, draft.frame, photoFile?.lastModified()),
                     )
-                    val selected = Styles.byId(context, style)
-                    if (selected.needsSetup) {
-                        PillButton(
-                            if (selected.usesPhoto) "Фото и настройки стиля" else "Настройки стиля",
-                            onClick = { setup = true },
-                            kind = PillKind.Outline,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
                 }
-                Hint("Изменения применяются сразу. Тап по виджету открывает расписание на сегодня и неделю.")
             }
         }
     }

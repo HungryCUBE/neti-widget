@@ -23,8 +23,7 @@ import kotlin.math.roundToInt
 data class PhotoFrame(val focusX: Float = 0.5f, val focusY: Float = 0.5f, val flip: Boolean = false)
 
 /**
- * Свои фото виджетов: filesDir/widget_photos/<appWidgetId>.jpg и default.jpg — фото по умолчанию из настроек
- * (его получает новый виджет). В файле — копия из галереи, уменьшенная до [MAX_SIDE] по длинной стороне.
+ * Свои фото виджетов: filesDir/widget_photos/<appWidgetId>.jpg. В файле — копия из галереи, уменьшенная до [MAX_SIDE] по длинной стороне.
  * Фото удаляется вместе с виджетом и при смене фото или стиля; черновики выбора — при выходе без сохранения.
  */
 object WidgetPhotos {
@@ -42,9 +41,8 @@ object WidgetPhotos {
     /** Черновик: выбранное, но ещё не сохранённое фото. */
     fun draft(context: Context, key: String): File = File(dir(context), "$key$DRAFT.jpg")
 
-    /** Фото виджета: своё, а если его нет — фото по умолчанию из настроек. */
     fun fileFor(context: Context, appWidgetId: Int?): File? =
-        appWidgetId?.let { file(context, "$it") }?.takeIf { it.isFile } ?: file(context, DEFAULT).takeIf { it.isFile }
+        appWidgetId?.let { file(context, "$it") }?.takeIf { it.isFile }
 
     // Последние картинки: перерисовка раз в минуту не должна каждый раз распаковывать JPEG.
     private val cache = object : LruCache<String, Bitmap>(24 * 1024) {

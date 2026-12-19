@@ -209,15 +209,13 @@
         "warm",
         "white",
         "gray",
-        "black",
-        "auto"
+        "black"
       ],
       "labels": {
         "warm": "Тёплый",
         "white": "Белый",
         "gray": "Графит",
-        "black": "Чёрный",
-        "auto": "Система"
+        "black": "Чёрный"
       }
     },
     "minimalAccent": {

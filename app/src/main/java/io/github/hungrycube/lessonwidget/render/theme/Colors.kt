@@ -28,10 +28,6 @@ class ColorSources(
     /** Подмена цветов обоев primary, secondary, tertiary — для скриншотов на разных обоях. */
     private val wallpaperOverride: List<Int?>? = null,
 ) {
-    val night: Boolean
-        get() = (context?.resources?.configuration?.uiMode ?: 0) and
-            android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
-
     private val wallpaperColors: List<Int?>? by lazy {
         wallpaperOverride ?: context?.takeIf { live }?.let { WallpaperPalette.get(it) }
     }

@@ -83,13 +83,10 @@ private fun WidgetContent(context: Context, appWidgetId: Int) {
         val s = WidgetState(appWidgetId, null, Styles.fallback(context), null, DisplayBuilder.build(null, "—", null, now))
         s to draw(s)
     }
-    val action = if (state.style.usesPhoto && state.custom?.photo == null) {
-        // Стиль со своим фото, а фото ещё нет (виджет показывает заглушку) — сразу на выбор фото.
-        actionStartActivity(photoSetupIntent(context, appWidgetId))
-    } else if (state.group != null && state.display.phase == Phase.NO_DATA) {
+    val action = if (state.group != null && state.display.phase == Phase.NO_DATA) {
         actionRunCallback<RefreshAction>()
     } else {
-        actionStartActivity(openAppIntent(context, appWidgetId, state.group))
+        actionStartActivity(configureIntent(context, appWidgetId))
     }
     Box(modifier = GlanceModifier.fillMaxSize().clickable(action)) {
         Image(
@@ -128,14 +125,13 @@ fun openAppIntent(context: Context, appWidgetId: Int, group: String?): Intent =
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
     }
 
-/** Экран выбора фото и настроек стиля для виджета. */
-fun photoSetupIntent(context: Context, appWidgetId: Int): Intent =
+/** Отдельная задача, чтобы «Готово» возвращало на рабочий стол. */
+fun configureIntent(context: Context, appWidgetId: Int): Intent =
     Intent(context, ConfigureActivity::class.java).apply {
         // Свой адрес на каждый виджет, иначе система спутает PendingIntent разных виджетов.
         data = Uri.parse("lessonwidget://setup/$appWidgetId")
         putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-        putExtra(ConfigureActivity.EXTRA_STYLE_SETUP, true)
-        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK
     }
 
 /** Кнопка «обновить» в состоянии «нет данных». */

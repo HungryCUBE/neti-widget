@@ -11,13 +11,11 @@
       "default": "light",
       "values": [
         "light",
-        "dark",
-        "auto"
+        "dark"
       ],
       "labels": {
         "light": "Светлая",
-        "dark": "Тёмная",
-        "auto": "Система"
+        "dark": "Тёмная"
       }
     },
     "netiAccent": {

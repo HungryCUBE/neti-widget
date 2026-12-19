@@ -176,8 +176,7 @@ object WidgetUpdater {
         mark: (String) -> Unit = {},
     ): RemoteViews {
         val id = state.appWidgetId
-        val intent = if (state.style.usesPhoto && state.custom?.photo == null)
-            photoSetupIntent(app, id) else openAppIntent(app, id, state.group)
+        val intent = configureIntent(app, id)
         val tap = PendingIntent.getActivity(app, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val renderer = WidgetRenderer(app)
         val budget = bitmapBudget(app, options)
