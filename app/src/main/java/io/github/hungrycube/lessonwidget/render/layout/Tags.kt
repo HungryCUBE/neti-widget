@@ -18,6 +18,15 @@ internal fun Frame.tags() {
     card()
     var y = top
     val header = role("header")
+    fun tagBox(x: Float, y: Float, w: Float, h: Float, color: Int, original: Int): Int {
+        if (flag("outline")) {
+            p.roundRectStroke(x, y, x + w, y + h, 3f, c("text"))
+            return c("text")
+        }
+        p.rect(x, y, x + w, y + h, color)
+        if (!flag("adaptiveTags")) return original
+        return if (android.graphics.Color.luminance(color) > .18f) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+    }
     val badgeT = header.typo
     val badgeH = p.lineHeight(badgeT) + 6f
     val cdT = role("counter").typo
@@ -47,8 +56,8 @@ internal fun Frame.tags() {
     }
     val bt = p.ellipsize(badge, badgeT, r - l - gw - 14f)
     val bw = p.width(bt, badgeT) + 14f
-    p.rect(l, y, l + bw, y + badgeH, c("badge"))
-    p.text(bt, l + 7f, y + 3f, badgeT, header.color)
+    val badgeInk = tagBox(l, y, bw, badgeH, c("badge"), header.color)
+    p.text(bt, l + 7f, y + 3f, badgeT, badgeInk)
     y += badgeH + 8f
 
     // Название и минуты справа. Как в макете: крупное «34» и маленькое «мин» рядом.
@@ -93,8 +102,8 @@ internal fun Frame.tags() {
     for ((label, color) in tags) {
         val w = p.width(label, details.typo) + 12f
         if (tx + w > r) break
-        p.rect(tx, y, tx + w, y + tagsH, color)
-        p.text(label, tx + 6f, y + 3f, details.typo, details.color)
+        val ink = tagBox(tx, y, w, tagsH, color, details.color)
+        p.text(label, tx + 6f, y + 3f, details.typo, ink)
         tx += w + 4f
     }
 

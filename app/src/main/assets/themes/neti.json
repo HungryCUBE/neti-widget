@@ -6,8 +6,65 @@
   "layout": "tags",
   "options": {
     "netiTheme": {
-      "type": "choice", "label": "Тема", "default": "light",
-      "values": ["light", "dark"], "labels": {"light": "Светлая", "dark": "Тёмная"}
+      "type": "choice",
+      "label": "Тема",
+      "default": "light",
+      "values": [
+        "light",
+        "dark"
+      ],
+      "labels": {
+        "light": "Светлая",
+        "dark": "Тёмная"
+      }
+    },
+    "netiAccent": {
+      "type": "choice",
+      "label": "Акцент",
+      "default": "original",
+      "values": [
+        "original",
+        "ice",
+        "mint",
+        "lime",
+        "orange",
+        "red",
+        "purple",
+        "mono",
+        "wall",
+        "custom"
+      ],
+      "labels": {
+        "original": "Родной",
+        "ice": "Лёд",
+        "mint": "Мята",
+        "lime": "Лайм",
+        "orange": "Мандарин",
+        "red": "Коралл",
+        "purple": "Лаванда",
+        "mono": "Моно",
+        "wall": "Обои",
+        "custom": "Свой"
+      }
+    },
+    "netiTags": {
+      "type": "choice",
+      "label": "Плашки",
+      "default": "brand",
+      "values": [
+        "brand",
+        "mono",
+        "accent",
+        "outline",
+        "wall"
+      ],
+      "labels": {
+        "brand": "Фирменные",
+        "mono": "Моно",
+        "accent": "Акцент",
+        "outline": "Контур",
+        "wall": "Обои"
+      }
     }
   },
   "palette": {
@@ -26,20 +83,72 @@
   },
   "background": {
     "radius": 18,
-    "layers": [{"type": "solid", "color": "@surface"}]
+    "layers": [
+      {
+        "type": "solid",
+        "color": "@surface"
+      }
+    ]
   },
   "typography": {
-    "defaults": {"font": "montserrat"},
-    "header": {"size": 10, "weight": 800, "color": "#FFFFFF"},
-    "title": {"size": 26, "weight": 900, "letterSpacing": -0.02, "lineHeight": 1.05, "color": "@text"},
-    "details": {"size": 9, "weight": 800, "uppercase": true, "color": "#FFFFFF"},
-    "next": {"size": 10, "weight": 800, "letterSpacing": 0.04, "uppercase": true, "color": "@text"},
-    "group": {"size": 11, "weight": 600, "underline": true, "color": "@text"},
-    "unit": {"size": 11, "weight": 700, "color": "@text"},
-    "counter": {"size": 30, "weight": 900, "lineHeight": 1, "tabular": true, "align": "end", "color": "@text"}
+    "defaults": {
+      "font": "montserrat"
+    },
+    "header": {
+      "size": 10,
+      "weight": 800,
+      "color": "#FFFFFF"
+    },
+    "title": {
+      "size": 26,
+      "weight": 900,
+      "letterSpacing": -0.02,
+      "lineHeight": 1.05,
+      "color": "@text"
+    },
+    "details": {
+      "size": 9,
+      "weight": 800,
+      "uppercase": true,
+      "color": "#FFFFFF"
+    },
+    "next": {
+      "size": 10,
+      "weight": 800,
+      "letterSpacing": 0.04,
+      "uppercase": true,
+      "color": "@text"
+    },
+    "group": {
+      "size": 11,
+      "weight": 600,
+      "underline": true,
+      "color": "@text"
+    },
+    "unit": {
+      "size": 11,
+      "weight": 700,
+      "color": "@text"
+    },
+    "counter": {
+      "size": 30,
+      "weight": 900,
+      "lineHeight": 1,
+      "tabular": true,
+      "align": "end",
+      "color": "@text"
+    }
   },
-  "progress": {"type": "line", "height": 5, "radius": 0, "track": "@track", "fill": "@accent"},
-  "flags": {"badgeCounter": false},
+  "progress": {
+    "type": "line",
+    "height": 5,
+    "radius": 0,
+    "track": "@track",
+    "fill": "@accent"
+  },
+  "flags": {
+    "badgeCounter": false
+  },
   "strings": {
     "counterFormat": "{m}",
     "atTime": "{start}",
@@ -49,30 +158,150 @@
     "tagWhen": "{until}",
     "tagWhenNextDay": "{dayLabel} в {start}",
     "tagWhenNone": "{message}",
-    "nextRight": {"parts": ["{nextStart}", "{nextRoom}"], "sep": " | "}
+    "nextRight": {
+      "parts": [
+        "{nextStart}",
+        "{nextRoom}"
+      ],
+      "sep": " | "
+    }
   },
   "variants": {
     "netiTheme:dark": {
       "palette": {
-        "surface": "#0E0E0F", "text": "#FFFFFF", "secondary": "#F4F4F5",
-        "muted": "#CACACD", "track": "#343438", "previewBg": "#292A2E"
+        "surface": "#0E0E0F",
+        "text": "#FFFFFF",
+        "secondary": "#F4F4F5",
+        "muted": "#CACACD",
+        "track": "#343438",
+        "previewBg": "#292A2E"
       }
     },
     "compact": {
-      "typography": {"counter": {"size": 13}, "title": {"size": 19}},
-      "flags": {"badgeCounter": true},
+      "typography": {
+        "counter": {
+          "size": 13
+        },
+        "title": {
+          "size": 19
+        }
+      },
+      "flags": {
+        "badgeCounter": true
+      },
       "strings": {
         "counterFormat": "{minutes}",
         "badge": "{week} нед.",
-        "nextRight": {"parts": ["{nextStart}"], "sep": " | "}
+        "nextRight": {
+          "parts": [
+            "{nextStart}"
+          ],
+          "sep": " | "
+        }
+      }
+    },
+    "netiAccent:ice": {
+      "palette": {
+        "accent": "#A8C7FA"
+      }
+    },
+    "netiAccent:mint": {
+      "palette": {
+        "accent": "#75EBC6"
+      }
+    },
+    "netiAccent:lime": {
+      "palette": {
+        "accent": "#C2F970"
+      }
+    },
+    "netiAccent:orange": {
+      "palette": {
+        "accent": "#FF9F43"
+      }
+    },
+    "netiAccent:red": {
+      "palette": {
+        "accent": "#FF7373"
+      }
+    },
+    "netiAccent:purple": {
+      "palette": {
+        "accent": "#C4ABFF"
+      }
+    },
+    "netiAccent:mono": {
+      "palette": {
+        "accent": "@text"
+      }
+    },
+    "netiAccent:wall": {
+      "palette": {
+        "accent": "@wallpaper.primary | #89B4FF"
+      }
+    },
+    "netiTags:mono": {
+      "flags": {"adaptiveTags":true},
+      "palette": {
+        "badge": "@text",
+        "tag1": "@text",
+        "tag2": "@text",
+        "tag3": "@text",
+        "accent": "@text"
+      }
+    },
+    "netiTags:accent": {
+      "flags": {"adaptiveTags":true},
+      "palette": {
+        "badge": "@accent",
+        "tag1": "@accent",
+        "tag2": "@accent",
+        "tag3": "@accent"
+      }
+    },
+    "netiTags:outline": {
+      "flags": {
+        "outline": true
+      }
+    },
+    "netiTags:wall": {
+      "flags": {"adaptiveTags":true},
+      "palette": {
+        "badge": "@wallpaper.primary | #476999",
+        "tag1": "@wallpaper.primary | #476999",
+        "tag2": "@wallpaper.primary | #476999",
+        "tag3": "@wallpaper.primary | #476999"
       }
     }
   },
   "backdrop": {
     "layers": [
-      {"type": "solid", "color": "@previewBg"},
-      {"type": "band", "x": 0.70, "width": 3, "angle": -28, "pivot": [0.78, 0.5], "color": "#D0124F"},
-      {"type": "band", "x": 0.76, "width": 2, "angle": -28, "pivot": [0.78, 0.5], "color": "#D0124F"}
+      {
+        "type": "solid",
+        "color": "@previewBg"
+      },
+      {
+        "type": "band",
+        "x": 0.7,
+        "width": 3,
+        "angle": -28,
+        "pivot": [
+          0.78,
+          0.5
+        ],
+        "color": "#D0124F"
+      },
+      {
+        "type": "band",
+        "x": 0.76,
+        "width": 2,
+        "angle": -28,
+        "pivot": [
+          0.78,
+          0.5
+        ],
+        "color": "#D0124F"
+      }
     ]
   }
 }

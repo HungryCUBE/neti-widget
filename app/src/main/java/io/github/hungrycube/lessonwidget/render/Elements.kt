@@ -407,11 +407,28 @@ fun Frame.ringProgress(cx: Float, cy: Float, rr: Float, value: Float?) {
     p.stroke.strokeCap = if (ps.round) Paint.Cap.ROUND else Paint.Cap.BUTT
     p.stroke.strokeWidth = ps.width
     p.stroke.color = ps.track.color
+    if (flag("ticks")) {
+        p.stroke.strokeCap = Paint.Cap.BUTT
+        repeat(45) { i ->
+            val a = Math.toRadians(i * 8.0 - 90)
+            val x = kotlin.math.cos(a).toFloat()
+            val y = kotlin.math.sin(a).toFloat()
+            p.stroke.color = if (i + 0.5f <= (value ?: 0f) * 45) ps.fill.paintColor else ps.track.color
+            p.stroke.strokeWidth = rr * 0.075f
+            p.canvas.drawLine(cx + x * rr * .85f, cy + y * rr * .85f, cx + x * rr, cy + y * rr, p.stroke)
+        }
+        return
+    }
     p.canvas.drawCircle(cx, cy, rr, p.stroke)
     value?.let { prog ->
         p.stroke.color = ps.fill.paintColor
         p.stroke.shader = ps.fill.gradient?.shader(box.left, box.top, box.right, box.bottom)
         p.canvas.drawArc(box, -90f, 360f * prog, false, p.stroke)
+        if (flag("orbit") || flag("tip")) {
+            val a = Math.toRadians(prog * 360.0 - 90)
+            p.circle(cx + kotlin.math.cos(a).toFloat() * rr, cy + kotlin.math.sin(a).toFloat() * rr,
+                if (flag("orbit")) 4f else ps.width * .62f, ps.fill.paintColor)
+        }
         p.stroke.shader = null
     }
     p.stroke.strokeCap = Paint.Cap.BUTT

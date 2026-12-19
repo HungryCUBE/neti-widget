@@ -16,27 +16,264 @@
   },
   "background": {
     "radius": 26,
-    "layers": [{"type": "solid", "color": "@surface"}]
+    "layers": [
+      {
+        "type": "solid",
+        "color": "@surface"
+      }
+    ]
   },
   "typography": {
-    "defaults": {"font": "inter_tight", "tabular": true},
-    "header": {"size": 12, "weight": 500, "color": "@muted"},
-    "title": {"size": 30, "weight": 600, "letterSpacing": -0.035, "lineHeight": 1.15, "color": "@text"},
-    "details": {"size": 13, "weight": 400, "color": "@secondary"},
-    "next": {"size": 12, "weight": 400, "color": "@muted"},
-    "counter": {"size": 12, "weight": 600, "lineHeight": 1, "align": "end", "color": "@text"}
+    "defaults": {
+      "font": "inter_tight",
+      "tabular": true
+    },
+    "header": {
+      "size": 12,
+      "weight": 500,
+      "color": "@muted"
+    },
+    "title": {
+      "size": 30,
+      "weight": 600,
+      "letterSpacing": -0.035,
+      "lineHeight": 1.15,
+      "color": "@text"
+    },
+    "details": {
+      "size": 13,
+      "weight": 400,
+      "color": "@secondary"
+    },
+    "next": {
+      "size": 12,
+      "weight": 400,
+      "color": "@muted"
+    },
+    "counter": {
+      "size": 12,
+      "weight": 600,
+      "lineHeight": 1,
+      "align": "end",
+      "color": "@text"
+    }
   },
-  "progress": {"type": "line", "height": 2, "radius": 0, "track": "@track", "fill": "@accent"},
+  "progress": {
+    "type": "line",
+    "height": 2,
+    "radius": 0,
+    "track": "@track",
+    "fill": "@accent"
+  },
   "strings": {
     "headerNone": "{status}",
     "headerLesson": "{start} — {end}",
     "headerUpcoming": "{status} · {start} — {end}",
     "headerNextDay": "{dayLabel} · {start} — {end}",
     "numberBadge": "{num2}",
-    "details": ["{room}", "{type}", "{subgroup}"],
-    "detailsNextDay": ["{room}", "{type}", "{subgroup}"],
+    "details": [
+      "{room}",
+      "{type}",
+      "{subgroup}"
+    ],
+    "detailsNextDay": [
+      "{room}",
+      "{type}",
+      "{subgroup}"
+    ],
     "nextPrefix": "Далее — ",
     "nextSuffix": ", {nextStart}"
   },
-  "backdrop": {"layers": [{"type": "solid", "color": "#E4E0D7"}]}
+  "backdrop": {
+    "layers": [
+      {
+        "type": "solid",
+        "color": "#E4E0D7"
+      }
+    ]
+  },
+  "variants": {
+    "minimalAccent:ice": {
+      "palette": {
+        "accent": "#A8C7FA"
+      }
+    },
+    "minimalAccent:mint": {
+      "palette": {
+        "accent": "#75EBC6"
+      }
+    },
+    "minimalAccent:lime": {
+      "palette": {
+        "accent": "#C2F970"
+      }
+    },
+    "minimalAccent:orange": {
+      "palette": {
+        "accent": "#FF9F43"
+      }
+    },
+    "minimalAccent:red": {
+      "palette": {
+        "accent": "#FF7373"
+      }
+    },
+    "minimalAccent:purple": {
+      "palette": {
+        "accent": "#C4ABFF"
+      }
+    },
+    "minimalAccent:mono": {
+      "palette": {
+        "accent": "@text"
+      }
+    },
+    "minimalAccent:wall": {
+      "palette": {
+        "accent": "@wallpaper.primary | #89B4FF"
+      }
+    },
+    "minimalTone:white": {
+      "palette": {
+        "surface": "#FFFFFF",
+        "text": "#111111",
+        "secondary": "#464646",
+        "muted": "#666666",
+        "track": "#DDDDDD",
+        "number": "#646464",
+        "nextTitle": "#404040",
+        "accent": "#151515"
+      }
+    },
+    "minimalTone:gray": {
+      "palette": {
+        "surface": "#27282A",
+        "text": "#F8F8F8",
+        "secondary": "#D4D4D4",
+        "muted": "#C0C0C0",
+        "track": "#484848",
+        "number": "#A8A8A8",
+        "nextTitle": "#EEEEEE",
+        "accent": "#FFFFFF"
+      }
+    },
+    "minimalTone:black": {
+      "palette": {
+        "surface": "#000000",
+        "text": "#FFFFFF",
+        "secondary": "#D7D7D7",
+        "muted": "#BBBBBB",
+        "track": "#343434",
+        "number": "#AAAAAA",
+        "nextTitle": "#EEEEEE",
+        "accent": "#FFFFFF"
+      }
+    },
+    "minimalBg:soft": {
+      "background": {
+        "layers": [
+          {
+            "type": "solid",
+            "color": "@surface/68%"
+          }
+        ]
+      }
+    },
+    "minimalBg:clear": {
+      "background": {
+        "layers": [
+          {
+            "type": "solid",
+            "color": "#00000000"
+          }
+        ]
+      }
+    },
+    "minimalWeight:thin": {
+      "typography": {
+        "counter": {
+          "weight": 400
+        },
+        "header": {
+          "weight": 400
+        }
+      }
+    }
+  },
+  "options": {
+    "minimalTone": {
+      "type": "choice",
+      "label": "Бумага и фон",
+      "default": "warm",
+      "values": [
+        "warm",
+        "white",
+        "gray",
+        "black"
+      ],
+      "labels": {
+        "warm": "Тёплый",
+        "white": "Белый",
+        "gray": "Графит",
+        "black": "Чёрный"
+      }
+    },
+    "minimalAccent": {
+      "type": "choice",
+      "label": "Акцент",
+      "default": "original",
+      "values": [
+        "original",
+        "ice",
+        "mint",
+        "lime",
+        "orange",
+        "red",
+        "purple",
+        "mono",
+        "wall",
+        "custom"
+      ],
+      "labels": {
+        "original": "Родной",
+        "ice": "Лёд",
+        "mint": "Мята",
+        "lime": "Лайм",
+        "orange": "Мандарин",
+        "red": "Коралл",
+        "purple": "Лаванда",
+        "mono": "Моно",
+        "wall": "Обои",
+        "custom": "Свой"
+      }
+    },
+    "minimalBg": {
+      "type": "choice",
+      "label": "Подложка",
+      "default": "solid",
+      "values": [
+        "solid",
+        "soft",
+        "clear"
+      ],
+      "labels": {
+        "solid": "Плотная",
+        "soft": "Дымка",
+        "clear": "Без фона"
+      }
+    },
+    "minimalWeight": {
+      "type": "choice",
+      "label": "Цифры",
+      "default": "normal",
+      "values": [
+        "normal",
+        "thin"
+      ],
+      "labels": {
+        "normal": "Обычные",
+        "thin": "Тонкие"
+      }
+    }
+  }
 }

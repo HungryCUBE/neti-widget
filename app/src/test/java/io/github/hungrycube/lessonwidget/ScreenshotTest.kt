@@ -86,6 +86,31 @@ class ScreenshotTest {
         ).bitmap
 
     @Test
+    fun personalization() {
+        val now = nsk(2026, 10, 26, 11, 11)
+        val demo = Demo.display(now)
+        for (id in listOf("notebook", "oled", "nothing", "neti", "minimal", "terminal", "glass", "frutiger")) {
+            val style = Styles.byId(context, id)
+            check(style.id == id && style.options.isNotEmpty())
+            val tiles = mutableListOf<Pair<String, Bitmap>>()
+            for ((key, option) in style.options) {
+                if (option.type != "choice") continue
+                for (value in option.values) {
+                    val custom = StyleCustom(mapOf(key to value))
+                    val image = render(style, demo, 316f, 168f, now, custom = custom)
+                    tiles += (option.labels[value] ?: value) to image
+                    for (w in listOf(148f, 316f)) {
+                        val bmp = render(style, demo, w, if (w == 148f) 168f else 340f, now, custom = custom)
+                        check(bmp.width > 0 && bmp.height > 0)
+                    }
+                }
+            }
+            check(tiles.any { !it.second.sameAs(tiles.first().second) })
+            save("options_$id", sheet(tiles, columns = 3))
+        }
+    }
+
+    @Test
     fun darkWidgetThemes() {
         val now = nsk(2026, 10, 26, 11, 11)
         val demo = Demo.display(now)

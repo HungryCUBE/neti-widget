@@ -320,7 +320,7 @@ private fun ConfigureScreen(appWidgetId: Int, setupOnly: Boolean, onApply: (Widg
                                 StyleCustom(draft.options, if (st.usesPhoto) WidgetPhotos.input(photoFile, draft.frame) else null)
                             }
                         },
-                        refresh = draft.copy(options = draft.options - "netiTheme" - "nothingTheme"),
+                        refresh = draft,
                     )
                     val selected = Styles.byId(context, style)
                     if (selected.needsSetup) {

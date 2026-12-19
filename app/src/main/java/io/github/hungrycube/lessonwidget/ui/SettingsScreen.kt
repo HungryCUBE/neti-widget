@@ -244,7 +244,7 @@ fun SettingsScreen(onBack: () -> Unit, onChangeGroup: () -> Unit) {
                                 StyleCustom(defaults.options, photo)
                             }
                         },
-                        refresh = defaults.copy(options = defaults.options - "netiTheme" - "nothingTheme"),
+                        refresh = defaults,
                     )
                     val selected = Styles.byId(context, style)
                     if (selected.needsSetup) {

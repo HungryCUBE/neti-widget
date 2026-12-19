@@ -12,57 +12,295 @@
     "muted": "#8E8E93",
     "accent": "#8FB0FF",
     "track": "#1E1E22",
-    "divider": "#1A1A1D",
-    "nextDot": "@accent"
+    "divider": "#141415",
+    "nextDot": "@secondary"
   },
   "background": {
     "radius": 30,
-    "layers": [{"type": "solid", "color": "@surface"}],
-    "border": {"width": 1, "color": "@border"}
+    "layers": [
+      {
+        "type": "solid",
+        "color": "@surface"
+      }
+    ],
+    "border": {
+      "width": 1,
+      "color": "@border"
+    }
   },
   "typography": {
-    "defaults": {"font": "inter_tight"},
-    "header": {"size": 11, "weight": 500, "tabular": true, "color": "@muted"},
-    "title": {"size": 20, "weight": 600, "letterSpacing": -0.02, "lineHeight": 1.15, "tabular": true, "color": "@text"},
-    "details": {"size": 12, "weight": 400, "tabular": true, "color": "@muted"},
-    "next": {"size": 12, "weight": 400, "tabular": true, "color": "@secondary"},
-    "nextTime": {"base": "next", "weight": 500, "color": "@text"},
-    "counter": {"size": 26, "weight": 600, "lineHeight": 1, "tabular": true, "align": "center", "color": "@text"},
-    "unit": {"size": 10, "weight": 500, "lineHeight": 1.2, "color": "@muted"},
-    "time": {"size": 18, "weight": 600, "letterSpacing": -0.03, "lineHeight": 1.1, "tabular": true, "color": "@text"},
-    "placeholder": {"size": 18, "weight": 600, "lineHeight": 1.1, "color": "@muted"}
+    "defaults": {
+      "font": "inter_tight"
+    },
+    "header": {
+      "size": 11,
+      "weight": 500,
+      "tabular": true,
+      "color": "@muted"
+    },
+    "title": {
+      "size": 20,
+      "weight": 600,
+      "letterSpacing": -0.02,
+      "lineHeight": 1.15,
+      "tabular": true,
+      "color": "@text"
+    },
+    "details": {
+      "size": 12,
+      "weight": 400,
+      "tabular": true,
+      "color": "@secondary"
+    },
+    "next": {
+      "size": 12,
+      "weight": 400,
+      "tabular": true,
+      "color": "@secondary"
+    },
+    "nextTime": {
+      "base": "next",
+      "weight": 500,
+      "color": "@accent"
+    },
+    "counter": {
+      "size": 29,
+      "weight": 600,
+      "lineHeight": 1,
+      "tabular": true,
+      "align": "center",
+      "color": "@text"
+    },
+    "unit": {
+      "size": 10,
+      "weight": 500,
+      "lineHeight": 1.2,
+      "color": "@muted"
+    },
+    "time": {
+      "size": 18,
+      "weight": 600,
+      "letterSpacing": -0.03,
+      "lineHeight": 1.1,
+      "tabular": true,
+      "color": "@text"
+    },
+    "placeholder": {
+      "size": 18,
+      "weight": 600,
+      "lineHeight": 1.1,
+      "color": "@muted"
+    }
   },
-  "metrics": {"ringDiameter": 76, "ringGap": 14},
-  "progress": {"type": "ring", "width": 5, "track": "@track", "fill": "@accent", "cap": "butt"},
+  "metrics": {
+    "ringDiameter": 84,
+    "ringGap": 16
+  },
+  "progress": {
+    "type": "ring",
+    "width": 5,
+    "track": "@track",
+    "fill": "@accent",
+    "cap": "round"
+  },
   "strings": {
     "counterFormat": "{m}",
     "ringTime": "{start}",
     "ringDay": "{dayLabel|lower|short}",
     "ringEmpty": "—",
-    "status": ["{status}", "{numLabel}"],
+    "status": [
+      "{status}",
+      "{numLabel}"
+    ],
     "statusCompact": "{status}",
-    "subCompact": {"first": ["{room}", "{numLabel}"]},
-    "details": ["{room}", "{type}", "{subgroup}"],
-    "detailsNextDay": ["{room}", "{type}", "{subgroup}"],
-    "nextName": ["{next}", "{nextType}"]
+    "subCompact": {
+      "first": [
+        "{room}",
+        "{numLabel}"
+      ]
+    },
+    "details": [
+      "{room}",
+      "{type}",
+      "{subgroup}"
+    ],
+    "detailsNextDay": [
+      "{room}",
+      "{type}",
+      "{subgroup}"
+    ],
+    "nextName": [
+      "{next}",
+      "{nextType}"
+    ]
   },
   "variants": {
+    "oledDial:classic": {"flags":{"tip":true}},
     "short": {
-      "metrics": {"ringDiameter": 60},
-      "progress": {"width": 4.5},
-      "typography": {"counter": {"size": 18}, "unit": {"size": 9}, "time": {"size": 15}}
+      "metrics": {
+        "ringDiameter": 60
+      },
+      "progress": {
+        "width": 4.5
+      },
+      "typography": {
+        "counter": {
+          "size": 18
+        },
+        "unit": {
+          "size": 9
+        },
+        "time": {
+          "size": 15
+        }
+      }
     },
     "compact": {
-      "metrics": {"ringDiameter": 52, "ringGap": 10},
-      "progress": {"width": 4.5},
-      "typography": {"counter": {"size": 18}, "unit": {"size": 9}, "time": {"size": 15}, "title": {"size": 17}},
-      "flags": {"stack": true}
+      "metrics": {
+        "ringDiameter": 52,
+        "ringGap": 10
+      },
+      "progress": {
+        "width": 4.5
+      },
+      "typography": {
+        "counter": {
+          "size": 18
+        },
+        "unit": {
+          "size": 9
+        },
+        "time": {
+          "size": 15
+        },
+        "title": {
+          "size": 17
+        }
+      },
+      "flags": {
+        "stack": true
+      }
+    },
+    "oledDial:orbit": {
+      "flags": {
+        "orbit": true
+      },
+      "progress": {
+        "width": 2
+      }
+    },
+    "oledDial:ticks": {
+      "flags": {
+        "ticks": true
+      },
+      "progress": {
+        "width": 3
+      }
+    },
+    "oledAccent:ice": {
+      "palette": {
+        "accent": "#A8C7FA"
+      }
+    },
+    "oledAccent:mint": {
+      "palette": {
+        "accent": "#75EBC6"
+      }
+    },
+    "oledAccent:lime": {
+      "palette": {
+        "accent": "#C2F970"
+      }
+    },
+    "oledAccent:orange": {
+      "palette": {
+        "accent": "#FF9F43"
+      }
+    },
+    "oledAccent:red": {
+      "palette": {
+        "accent": "#FF7373"
+      }
+    },
+    "oledAccent:purple": {
+      "palette": {
+        "accent": "#C4ABFF"
+      }
+    },
+    "oledAccent:mono": {
+      "palette": {
+        "accent": "@text"
+      }
+    },
+    "oledAccent:wall": {
+      "palette": {
+        "accent": "@wallpaper.primary | #89B4FF"
+      }
     }
   },
   "backdrop": {
     "layers": [
-      {"type": "solid", "color": "#060607"},
-      {"type": "mesh", "points": [{"x": 0.7, "y": 0.2, "radius": 0.55, "color": "#1D2236"}]}
+      {
+        "type": "solid",
+        "color": "#060607"
+      },
+      {
+        "type": "mesh",
+        "points": [
+          {
+            "x": 0.7,
+            "y": 0.2,
+            "radius": 0.55,
+            "color": "#1D2236"
+          }
+        ]
+      }
     ]
+  },
+  "options": {
+    "oledDial": {
+      "type": "choice",
+      "label": "Индикатор",
+      "default": "classic",
+      "values": [
+        "classic",
+        "orbit",
+        "ticks"
+      ],
+      "labels": {
+        "classic": "Classic",
+        "orbit": "Orbit",
+        "ticks": "Ticks"
+      }
+    },
+    "oledAccent": {
+      "type": "choice",
+      "label": "Акцент",
+      "default": "original",
+      "values": [
+        "original",
+        "ice",
+        "mint",
+        "lime",
+        "orange",
+        "red",
+        "purple",
+        "mono",
+        "wall",
+        "custom"
+      ],
+      "labels": {
+        "original": "Родной",
+        "ice": "Лёд",
+        "mint": "Мята",
+        "lime": "Лайм",
+        "orange": "Мандарин",
+        "red": "Коралл",
+        "purple": "Лаванда",
+        "mono": "Моно",
+        "wall": "Обои",
+        "custom": "Свой"
+      }
+    }
   }
 }

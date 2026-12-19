@@ -9,31 +9,80 @@
     "border": "#1F2B23",
     "text": "#CFF8DA",
     "secondary": "#8FD9A4",
-    "muted": "#4E6B57",
+    "muted": "#82A68E",
     "accent": "#CFF8DA",
     "track": "#2B3D31",
     "cursor": "@secondary"
   },
   "background": {
     "radius": 16,
-    "layers": [{"type": "solid", "color": "@surface"}],
-    "border": {"width": 1, "color": "@border"}
+    "layers": [
+      {
+        "type": "solid",
+        "color": "@surface"
+      }
+    ],
+    "border": {
+      "width": 1,
+      "color": "@border"
+    }
   },
-  "spacing": {"top": 16, "side": 18, "bottom": 16},
+  "spacing": {
+    "top": 16,
+    "side": 18,
+    "bottom": 16
+  },
   "typography": {
-    "defaults": {"font": "jetbrains_mono", "lineHeight": 1.6},
-    "header": {"size": 12, "weight": 400, "color": "@muted"},
-    "title": {"size": 15, "weight": 700, "color": "@text"},
-    "tag": {"base": "title", "weight": 400, "color": "@secondary"},
-    "details": {"size": 12, "weight": 400, "color": "@secondary"},
-    "next": {"size": 12, "weight": 400, "color": "@muted"},
-    "counter": {"size": 12, "weight": 400, "lineHeight": 1, "align": "end", "color": "@text"}
+    "defaults": {
+      "font": "jetbrains_mono",
+      "lineHeight": 1.6
+    },
+    "header": {
+      "size": 12,
+      "weight": 400,
+      "color": "@muted"
+    },
+    "title": {
+      "size": 15,
+      "weight": 700,
+      "color": "@text"
+    },
+    "tag": {
+      "base": "title",
+      "weight": 400,
+      "color": "@secondary"
+    },
+    "details": {
+      "size": 12,
+      "weight": 400,
+      "color": "@secondary"
+    },
+    "next": {
+      "size": 12,
+      "weight": 400,
+      "color": "@muted"
+    },
+    "counter": {
+      "size": 12,
+      "weight": 400,
+      "lineHeight": 1,
+      "align": "end",
+      "color": "@text"
+    }
   },
   "progress": {
-    "type": "text", "glyph": "█", "max": 19, "min": 4, "role": "details",
-    "fill": "@text", "track": "@track", "current": "@secondary"
+    "type": "text",
+    "glyph": "█",
+    "max": 19,
+    "min": 4,
+    "role": "details",
+    "fill": "@text",
+    "track": "@track",
+    "current": "@secondary"
   },
-  "agenda": {"marker": "▸"},
+  "agenda": {
+    "marker": "▸"
+  },
   "strings": {
     "prompt": "~/{group|lower} $ {cmd}",
     "cmdSync": "sync",
@@ -44,17 +93,122 @@
     "titleTag": " [{typeShort}]",
     "titleNone": "{title|lower}",
     "detailsNone": "{message|lower}",
-    "details": ["{room}", "{start}–{end}"],
-    "detailsNextDay": ["{dayLabel|lower}", "{start}–{end}", "{room}"],
+    "details": [
+      "{room}",
+      "{start}–{end}"
+    ],
+    "detailsNextDay": [
+      "{dayLabel|lower}",
+      "{start}–{end}",
+      "{room}"
+    ],
     "upcomingNote": "# через {duration}",
     "nextDayNote": "# {message|lower}",
-    "nextLine": {"parts": ["next →", "{nextStart}", "{next}", "[{nextTypeShort}]", "{nextRoom}"], "sep": " "},
+    "nextLine": {
+      "parts": [
+        "next →",
+        "{nextStart}",
+        "{next}",
+        "[{nextTypeShort}]",
+        "{nextRoom}"
+      ],
+      "sep": " "
+    },
     "nextNoData": "нажми, чтобы обновить",
     "nextNone": "next → —",
     "cursor": " ▍"
   },
   "variants": {
-    "compact": {"flags": {"tagOptional": true}}
+    "compact": {
+      "flags": {
+        "tagOptional": true
+      }
+    },
+    "terminalTone:amber": {
+      "palette": {
+        "surface": "#140E07",
+        "text": "#FFE0A0",
+        "secondary": "#FFB44F",
+        "muted": "#D29953",
+        "accent": "#FFBC55",
+        "track": "#543519",
+        "border": "#48301C"
+      }
+    },
+    "terminalTone:ice": {
+      "palette": {
+        "surface": "#07121B",
+        "text": "#E2F6FF",
+        "secondary": "#82CCFF",
+        "muted": "#83ACCA",
+        "accent": "#91DCFF",
+        "track": "#20425A",
+        "border": "#214058"
+      }
+    },
+    "terminalTone:mono": {
+      "palette": {
+        "surface": "#101010",
+        "text": "#FFFFFF",
+        "secondary": "#DADADA",
+        "muted": "#B0B0B0",
+        "accent": "#EEEEEE",
+        "track": "#404040",
+        "border": "#303030"
+      }
+    },
+    "terminalTone:dracula": {
+      "palette": {
+        "surface": "#282A36",
+        "text": "#F8F8F2",
+        "secondary": "#FF79C6",
+        "muted": "#C3BAE9",
+        "accent": "#BD93F9",
+        "track": "#514271",
+        "border": "#514969"
+      }
+    },
+    "terminalTone:paper": {
+      "palette": {
+        "surface": "#F8F5E9",
+        "text": "#22251D",
+        "secondary": "#394732",
+        "muted": "#535B43",
+        "accent": "#3B533B",
+        "track": "#D9D9BD",
+        "border": "#C8CAB9"
+      }
+    }
   },
-  "backdrop": {"layers": [{"type": "solid", "color": "#121714"}]}
+  "backdrop": {
+    "layers": [
+      {
+        "type": "solid",
+        "color": "#121714"
+      }
+    ]
+  },
+  "options": {
+    "terminalTone": {
+      "type": "choice",
+      "label": "Палитра",
+      "default": "matrix",
+      "values": [
+        "matrix",
+        "amber",
+        "ice",
+        "mono",
+        "dracula",
+        "paper"
+      ],
+      "labels": {
+        "matrix": "Matrix",
+        "amber": "Amber",
+        "ice": "Ice",
+        "mono": "Mono",
+        "dracula": "Dracula",
+        "paper": "Paper"
+      }
+    }
+  }
 }

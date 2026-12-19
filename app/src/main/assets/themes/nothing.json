@@ -6,8 +6,59 @@
   "layout": "dots",
   "options": {
     "nothingTheme": {
-      "type": "choice", "label": "Тема", "default": "light",
-      "values": ["light", "dark"], "labels": {"light": "Светлая", "dark": "Тёмная"}
+      "type": "choice",
+      "label": "Тема",
+      "default": "light",
+      "values": [
+        "light",
+        "dark"
+      ],
+      "labels": {
+        "light": "Светлая",
+        "dark": "Тёмная"
+      }
+    },
+    "nothingAccent": {
+      "type": "choice",
+      "label": "Акцент",
+      "default": "original",
+      "values": [
+        "original",
+        "ice",
+        "mint",
+        "lime",
+        "orange",
+        "red",
+        "purple",
+        "mono",
+        "wall",
+        "custom"
+      ],
+      "labels": {
+        "original": "Родной",
+        "ice": "Лёд",
+        "mint": "Мята",
+        "lime": "Лайм",
+        "orange": "Мандарин",
+        "red": "Коралл",
+        "purple": "Лаванда",
+        "mono": "Моно",
+        "wall": "Обои",
+        "custom": "Свой"
+      }
+    },
+    "nothingBg": {
+      "type": "choice",
+      "label": "Подложка",
+      "default": "solid",
+      "values": [
+        "solid",
+        "clear"
+      ],
+      "labels": {
+        "solid": "Плотная",
+        "clear": "Без фона"
+      }
     }
   },
   "palette": {
@@ -22,25 +73,93 @@
   },
   "background": {
     "radius": 28,
-    "layers": [{"type": "solid", "color": "@surface"}]
+    "layers": [
+      {
+        "type": "solid",
+        "color": "@surface"
+      }
+    ]
   },
   "typography": {
-    "defaults": {"font": "jetbrains_mono"},
-    "header": {"size": 10, "weight": 700, "letterSpacing": 0.12, "uppercase": true, "color": "@text"},
-    "title": {"size": 15, "weight": 700, "letterSpacing": 0.03, "lineHeight": 1.05, "uppercase": true, "color": "@text"},
-    "details": {"size": 10, "weight": 400, "letterSpacing": 0.1, "uppercase": true, "color": "@muted"},
-    "next": {"size": 10, "weight": 400, "letterSpacing": 0.1, "uppercase": true, "color": "@muted"},
-    "nextLabel": {"base": "next", "weight": 700, "color": "@accent"},
-    "hero": {"font": "doto", "size": 64, "weight": 900, "letterSpacing": -0.03, "lineHeight": 1, "tabular": true, "color": "@text"},
-    "counter": {"font": "doto", "size": 64, "weight": 900, "lineHeight": 1, "tabular": true, "align": "start", "color": "@text"}
+    "defaults": {
+      "font": "jetbrains_mono"
+    },
+    "header": {
+      "size": 10,
+      "weight": 700,
+      "letterSpacing": 0.12,
+      "uppercase": true,
+      "color": "@text"
+    },
+    "title": {
+      "size": 15,
+      "weight": 700,
+      "letterSpacing": 0.03,
+      "lineHeight": 1.05,
+      "uppercase": true,
+      "color": "@text"
+    },
+    "details": {
+      "size": 10,
+      "weight": 400,
+      "letterSpacing": 0.1,
+      "uppercase": true,
+      "color": "@muted"
+    },
+    "next": {
+      "size": 10,
+      "weight": 400,
+      "letterSpacing": 0.1,
+      "uppercase": true,
+      "color": "@muted"
+    },
+    "nextLabel": {
+      "base": "next",
+      "weight": 700,
+      "color": "@accent"
+    },
+    "hero": {
+      "font": "doto",
+      "size": 64,
+      "weight": 900,
+      "letterSpacing": -0.03,
+      "lineHeight": 1,
+      "tabular": true,
+      "color": "@text"
+    },
+    "counter": {
+      "font": "doto",
+      "size": 64,
+      "weight": 900,
+      "lineHeight": 1,
+      "tabular": true,
+      "align": "start",
+      "color": "@text"
+    }
   },
-  "metrics": {"statusDot": 3.5, "heroWidth": 0.5, "progressGap": 10},
-  "progress": {"type": "dots", "height": 7, "step": 9, "max": 24, "fill": "@text", "current": "@accent", "track": "@track"},
+  "metrics": {
+    "statusDot": 3.5,
+    "heroWidth": 0.5,
+    "progressGap": 10
+  },
+  "progress": {
+    "type": "dots",
+    "height": 7,
+    "step": 9,
+    "max": 24,
+    "fill": "@text",
+    "current": "@accent",
+    "track": "@track"
+  },
   "strings": {
     "counterFormat": "{m}",
     "headerRight": "{start}—{end}",
     "heroNone": "--",
-    "sub": ["{cdUnit}", "{typeShort}", "{room}"],
+    "sub": [
+      "{cdUnit}",
+      "{typeShort}",
+      "{room}"
+    ],
     "nextLabel": "Далее",
     "nextTime": " {nextStart}",
     "nextTitle": " {next}"
@@ -48,16 +167,87 @@
   "variants": {
     "nothingTheme:dark": {
       "palette": {
-        "surface": "#29292A", "text": "#FFFFFF", "secondary": "#F4F4F5",
-        "muted": "#CACACD", "track": "#686869", "previewBg": "#99999B", "accent": "#FF4249"
+        "surface": "#29292A",
+        "text": "#FFFFFF",
+        "secondary": "#F4F4F5",
+        "muted": "#CACACD",
+        "track": "#686869",
+        "previewBg": "#99999B",
+        "accent": "#FF4249"
       }
     },
     "compact": {
-      "metrics": {"heroWidth": 1},
-      "typography": {"hero": {"size": 44}, "counter": {"size": 44}},
-      "flags": {"stack": true, "nextShort": true},
-      "strings": {"headerRight": ""}
+      "metrics": {
+        "heroWidth": 1
+      },
+      "typography": {
+        "hero": {
+          "size": 44
+        },
+        "counter": {
+          "size": 44
+        }
+      },
+      "flags": {
+        "stack": true,
+        "nextShort": true
+      },
+      "strings": {
+        "headerRight": ""
+      }
+    },
+    "nothingAccent:ice": {
+      "palette": {
+        "accent": "#A8C7FA"
+      }
+    },
+    "nothingAccent:mint": {
+      "palette": {
+        "accent": "#75EBC6"
+      }
+    },
+    "nothingAccent:lime": {
+      "palette": {
+        "accent": "#C2F970"
+      }
+    },
+    "nothingAccent:orange": {
+      "palette": {
+        "accent": "#FF9F43"
+      }
+    },
+    "nothingAccent:red": {
+      "palette": {
+        "accent": "#FF7373"
+      }
+    },
+    "nothingAccent:purple": {
+      "palette": {
+        "accent": "#C4ABFF"
+      }
+    },
+    "nothingAccent:mono": {
+      "palette": {
+        "accent": "@text"
+      }
+    },
+    "nothingAccent:wall": {
+      "palette": {
+        "accent": "@wallpaper.primary | #89B4FF"
+      }
+    },
+    "nothingBg:clear": {
+      "palette": {
+        "surface": "#00000000"
+      }
     }
   },
-  "backdrop": {"layers": [{"type": "solid", "color": "@previewBg"}]}
+  "backdrop": {
+    "layers": [
+      {
+        "type": "solid",
+        "color": "@previewBg"
+      }
+    ]
+  }
 }

@@ -85,7 +85,8 @@ class LegacyParityTest {
         val sizes = listOf(316f to 168f, 316f to 120f, 260f to 168f, 300f to 200f)
         val failures = ArrayList<String>()
         var compared = 0
-        for (old in LegacyStyles.all) {
+        // Эти три макета изменены намеренно. Их проверяет ScreenshotTest.personalization.
+        for (old in LegacyStyles.all.filterNot { it.id in setOf("oled", "notebook", "terminal") }) {
             val style = Styles.byId(context, old.id)
             assertTrue("нет стиля ${old.id}", style.id == old.id)
             for ((name, d, now) in states()) {

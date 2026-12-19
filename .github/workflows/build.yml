@@ -38,8 +38,8 @@ jobs:
             IFS=. read -r MAJ MIN PAT <<< "$NAME"
             CODE=$(( MAJ * 10000 + MIN * 100 + PAT ))
           else
-            NAME="0.0.${GITHUB_RUN_NUMBER}-dev"
-            CODE=1
+            NAME="0.0.$((GITHUB_RUN_NUMBER + 2))-dev"
+            CODE=$((GITHUB_RUN_NUMBER + 2))
           fi
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
@@ -47,7 +47,7 @@ jobs:
       - name: Тесты и отладочная сборка
         run: |
           set -o pipefail
-          gradle --no-daemon --stacktrace :core:test :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease \
+          gradle --no-daemon --stacktrace :core:test :app:testDebugUnitTest :app:assembleDebug \
             -PversionName=${{ steps.ver.outputs.name }} -PversionCode=${{ steps.ver.outputs.code }} \
             2>&1 | tee -a build.log
 
