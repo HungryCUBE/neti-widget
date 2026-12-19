@@ -1,0 +1,4 @@
+sha: 3bb907381a2ecb170eca69834ecefaa2bfe73b82
+ref: refs/heads/rustore/1.2.0
+status: success
+run: https://github.com/HungryCUBE/neti-widget/actions/runs/50522459856

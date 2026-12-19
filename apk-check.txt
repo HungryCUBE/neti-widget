@@ -1,0 +1,13 @@
+== app/build/outputs/apk/debug/app-debug.apk 15348177 байт
+package: name='io.github.hungrycube.lessonwidget.debug' versionCode='10200' versionName='1.2.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+minSdkVersion:'26'
+targetSdkVersion:'36'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+V2 Signer: certificate DN: C=US, O=Android, CN=Android Debug
+V2 Signer: certificate SHA-256 digest: 6f94b95ce15c6e329addbafbc6a7d2be80e457ab2fafbe512dff6326b478792c
+V2 Signer: certificate SHA-1 digest: 65b839024990f9306b03e466da3dbd99f8d62e8e
+V2 Signer: certificate MD5 digest: 12005e2279b2131a2af2dd9b11db0afc
+package: name='io.github.hungrycube.lessonwidget' versionCode='10200' versionName='1.2.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+V2 Signer: certificate SHA-256 digest: c56eb84806b86379c09eb4710f8de39fce7aa1b641ce94440a23a5e5982e5bb7
+afa9c9be7836e61d6ecb7aad8f36cc81d815b4cda3c40b89741e3339223b154f  dist/raspisanie-neti-v1.2.0.apk
