@@ -208,9 +208,7 @@ private fun UpdateCard() {
             }
             val s = state
             if (s is UpdateState.Available) {
-                PillButton("Скачать", onClick = {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(s.release.apk?.downloadUrl ?: s.release.pageUrl)))
-                }, kind = PillKind.Primary)
+                UpdateButton(s.release)
             } else {
                 PillButton("Проверить", onClick = ::check, loading = s == UpdateState.Checking)
             }
@@ -220,7 +218,7 @@ private fun UpdateCard() {
             s.release.body?.takeIf { it.isNotBlank() }?.let {
                 Text(it.trim(), style = Type.small, color = c.sec, maxLines = 12, modifier = Modifier.padding(top = 10.dp, end = 6.dp))
             }
-            Hint("Откройте скачанный файл и нажмите «Обновить» — настройки и виджеты сохранятся.", Modifier.padding(top = 8.dp, end = 6.dp))
+            Hint("В RuStore новая версия может появиться позже. Если скачаете APK с GitHub, откройте файл и нажмите «Обновить».", Modifier.padding(top = 8.dp, end = 6.dp))
         }
     }
 }
@@ -281,5 +279,35 @@ private fun AboutCard() {
             trailingIcon = LucideIcons.external,
             modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
         )
+    }
+}
+
+
+@Composable
+internal fun UpdateButton(release: ReleaseInfo) {
+    var choosing by androidx.compose.runtime.saveable.rememberSaveable(release.tag) { mutableStateOf(false) }
+    val context = LocalContext.current
+    fun open(url: String) {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            choosing = false
+        } catch (_: android.content.ActivityNotFoundException) {
+            android.widget.Toast.makeText(context, "Не удалось открыть ссылку. Проверьте браузер.", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+    PillButton("Обновить", onClick = { choosing = true }, kind = PillKind.Primary)
+    if (choosing) androidx.compose.ui.window.Dialog(onDismissRequest = { choosing = false }) {
+        AppCard(Modifier.fillMaxWidth(), padding = androidx.compose.foundation.layout.PaddingValues(18.dp)) {
+            Text("Как обновить приложение?", style = Type.itemTitle, color = appColors.text)
+            Text("Версия " + release.version, style = Type.small, color = appColors.sec)
+            PillButton("Через RuStore", onClick = {
+                open("https://www.rustore.ru/catalog/app/io.github.hungrycube.lessonwidget")
+            }, modifier = Modifier.padding(top = 16.dp).fillMaxWidth(), kind = PillKind.Primary)
+            PillButton("Скачать APK с GitHub", onClick = {
+                open(release.apk?.downloadUrl ?: release.pageUrl)
+            }, modifier = Modifier.padding(top = 8.dp).fillMaxWidth())
+            Hint("Если в RuStore обновления ещё нет, скачайте APK или попробуйте позже.", Modifier.padding(top = 12.dp))
+            PillButton("Отмена", onClick = { choosing = false }, modifier = Modifier.padding(top = 12.dp).fillMaxWidth())
+        }
     }
 }

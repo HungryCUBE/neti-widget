@@ -1,7 +1,5 @@
 package io.github.hungrycube.lessonwidget.ui
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -208,6 +206,24 @@ fun ScheduleScreen(
                     }
                 }
                 if (group != null) StatusLine(schedule, refreshing, error, now)
+                var intro by remember { mutableStateOf(settings.customizationIntro) }
+                if (intro && onConfigureWidget != null && update == null) {
+                    fun dismiss() {
+                        settings.dismissCustomizationIntro()
+                        intro = false
+                    }
+                    AppCard(Modifier.padding(top = 14.dp), padding = PaddingValues(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Настройте виджет под свои обои", Modifier.weight(1f), style = Type.itemTitle, color = c.text)
+                            CircleButton(LucideIcons.close, "Скрыть подсказку", ::dismiss)
+                        }
+                        Text("Попробуйте новые цвета и варианты оформления.", style = Type.small, color = c.sec)
+                        PillButton("Выбрать стиль", onClick = {
+                            dismiss()
+                            onConfigureWidget()
+                        }, modifier = Modifier.padding(top = 10.dp))
+                    }
+                }
                 update?.let { UpdateCard(it, Modifier.padding(top = 14.dp)) }
                 if (group == null) {
                     EmptyState(
@@ -303,7 +319,6 @@ private fun StatusLine(schedule: GroupSchedule?, refreshing: Boolean, error: Str
 
 @Composable
 private fun UpdateCard(release: ReleaseInfo, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
     val c = appColors
     AppCard(modifier, padding = PaddingValues(start = 18.dp, top = 12.dp, end = 12.dp, bottom = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -311,9 +326,7 @@ private fun UpdateCard(release: ReleaseInfo, modifier: Modifier = Modifier) {
                 Text("Доступна версия ${release.version}", style = Type.itemTitle, color = c.text)
                 Text("Настройки и виджеты сохранятся", style = Type.caption, color = c.sec)
             }
-            PillButton("Скачать", onClick = {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(release.apk?.downloadUrl ?: release.pageUrl)))
-            }, kind = PillKind.Primary)
+            UpdateButton(release)
         }
     }
 }

@@ -12,6 +12,19 @@ import kotlinx.serialization.json.Json
 class Settings(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
+    // Запоминаем установку при первом запуске этой версии, до выбора группы.
+    fun registerCustomizationIntro(updated: Boolean) {
+        if (!prefs.contains("customization_120")) {
+            prefs.edit { putBoolean("customization_120", updated && defaultGroup != null) }
+        }
+    }
+
+    val customizationIntro: Boolean get() = prefs.getBoolean("customization_120", false)
+
+    fun dismissCustomizationIntro() {
+        prefs.edit { putBoolean("customization_120", false) }
+    }
+
     /** Общая группа расписания и виджета. */
     var defaultGroup: String?
         get() = prefs.getString("default_group", null)

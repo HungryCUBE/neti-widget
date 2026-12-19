@@ -2,7 +2,7 @@ name: Сборка
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main, dev, rustore/1.2.0]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -37,6 +37,9 @@ jobs:
             NAME="${GITHUB_REF#refs/tags/v}"
             IFS=. read -r MAJ MIN PAT <<< "$NAME"
             CODE=$(( MAJ * 10000 + MIN * 100 + PAT ))
+          elif [[ "$GITHUB_REF" == refs/heads/rustore/1.2.0 ]]; then
+            NAME=1.2.0
+            CODE=10200
           else
             NAME="0.0.$((GITHUB_RUN_NUMBER + 2))-dev"
             CODE=$((GITHUB_RUN_NUMBER + 2))
@@ -70,7 +73,7 @@ jobs:
           retention-days: 5
 
       - name: Ключ подписи
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/rustore/1.2.0'
         env:
           KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
@@ -82,7 +85,7 @@ jobs:
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
 
       - name: Подписанный APK
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/rustore/1.2.0'
         env:
           SIGNING_KEYSTORE_FILE: ${{ runner.temp }}/release.p12
           SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
@@ -94,6 +97,30 @@ jobs:
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk "dist/raspisanie-neti-v${{ steps.ver.outputs.name }}.apk"
           rm -f "$RUNNER_TEMP/release.p12"
+
+      - name: Проверка подписи и совместимости с 1.1.1
+        if: github.ref == 'refs/heads/rustore/1.2.0'
+        run: |
+          set -eo pipefail
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          curl -fsSL --retry 3 https://github.com/HungryCUBE/neti-widget/releases/download/v1.1.1/raspisanie-neti-v1.1.1.apk -o previous.apk
+          echo '59e352fb0dd1cab2382863d5abee47190c2de2f186e72f8c4fa2d95d2b1b6b22  previous.apk' | sha256sum -c -
+          cert() { "$BT/apksigner" verify --print-certs "$1" | grep 'certificate SHA-256 digest:' ; }
+          cert previous.apk > old-cert
+          cert dist/*.apk > new-cert
+          diff old-cert new-cert
+          "$BT/aapt2" dump badging dist/*.apk > manifest.txt
+          grep "^package: name='io.github.hungrycube.lessonwidget' versionCode='10200' versionName='1.2.0'" manifest.txt >> apk-check.txt
+          cat new-cert >> apk-check.txt
+          sha256sum dist/*.apk >> apk-check.txt
+
+      - name: APK для RuStore без публикации GitHub Release
+        if: github.ref == 'refs/heads/rustore/1.2.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rustore-1.2.0
+          path: dist/*.apk
+          retention-days: 30
 
       - name: Описание релиза
         if: startsWith(github.ref, 'refs/tags/v')

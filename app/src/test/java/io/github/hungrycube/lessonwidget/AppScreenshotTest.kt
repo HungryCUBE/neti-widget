@@ -267,4 +267,40 @@ class AppScreenshotTest {
             )
         }
     }
+
+    @Test
+    fun customizationAfterUpgrade() {
+        val settings = Settings(context)
+        settings.registerCustomizationIntro(true)
+        check(settings.customizationIntro)
+        shot("intro", false) { ScheduleScreen("ЭМ-63", {}, {}, {}) }
+        settings.dismissCustomizationIntro()
+        settings.registerCustomizationIntro(true)
+        check(!settings.customizationIntro)
+    }
+
+    @Test
+    fun freshInstallSkipsIntroOnSubsequentUpdates() {
+        val settings = Settings(context)
+        settings.registerCustomizationIntro(false)
+        settings.registerCustomizationIntro(true)
+        check(!settings.customizationIntro)
+    }
+
+    @Test
+    @Config(qualifiers = "w432dp-h768dp-xhdpi")
+    fun storeListing() {
+        val icon = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(icon)
+        for (id in listOf(R.drawable.ic_launcher_background, R.drawable.ic_launcher_foreground)) {
+            val layer = requireNotNull(context.getDrawable(id))
+            layer.setBounds(-128, -128, 640, 640)
+            layer.draw(canvas)
+        }
+        File(out, "store_icon.png").outputStream().use { icon.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        shot("store_day", false) { ScheduleScreen("ЭМ-63", {}, {}, {}) }
+        shot("store_week", true) { ScheduleScreen("ЭМ-63", {}, {}, {}, initialMode = 1) }
+        setNow(nsk(2026, 10, 28, 21, 0))
+        shot("store_evening", false) { ScheduleScreen("ЭМ-63", {}, {}, {}) }
+    }
 }
