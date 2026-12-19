@@ -66,11 +66,11 @@ class ScheduleWidgetReceiver : AppWidgetProvider() {
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         val configs = WidgetConfigs(context)
         appWidgetIds.forEach(configs::remove)
-        // Своё фото удаляется вместе с виджетом.
+        // Удаляем только старые индивидуальные копии.
         appWidgetIds.forEach { WidgetPhotos.delete(context, "$it") }
         lastJob = runAsync(context, "Удаление виджета") {
             // Кэш группы удаляется, если её больше не использует ни один виджет и не приложение.
-            ScheduleRepository(context).deleteUnused(Widgets.groupsInUse(context, excludeIds = appWidgetIds.toSet()))
+            ScheduleRepository(context).deleteUnused(Widgets.groupsInUse(context))
             WidgetPhotos.cleanup(context, Widgets.ids(context).toSet() - appWidgetIds.toSet())
             WidgetUpdater.scheduleNext(context)
         }

@@ -40,22 +40,22 @@ object Widgets {
     /** Группа, стиль и подгруппа виджета с учётом настроек приложения. */
     fun state(context: Context, appWidgetId: Int, nowMillis: Long = System.currentTimeMillis()): WidgetState {
         val settings = Settings(context)
-        val cfg = WidgetConfigs(context).get(appWidgetId)
-        val group = cfg?.group ?: settings.defaultGroup
-        val style = Styles.byId(context, cfg?.style ?: Styles.DEFAULT_ID)
-        val subgroup = (cfg?.subgroup ?: settings.subgroup).takeIf { it > 0 }
-        val display = displayFor(context, group, subgroup, nowMillis, cfg?.shortTitles ?: true)
-        return WidgetState(appWidgetId, group, style, subgroup, display, customFor(context, style, appWidgetId, cfg))
+        val cfg = WidgetConfigs(context).shared()
+        val group = settings.defaultGroup
+        val style = Styles.byId(context, cfg.style ?: Styles.DEFAULT_ID)
+        val subgroup = settings.subgroup.takeIf { it > 0 }
+        val display = displayFor(context, group, subgroup, nowMillis, cfg.shortTitles ?: true)
+        return WidgetState(appWidgetId, group, style, subgroup, display, customFor(context, style, cfg))
     }
 
-    private fun customFor(context: Context, style: WidgetStyle, appWidgetId: Int?, cfg: WidgetConfig?): StyleCustom? {
+    private fun customFor(context: Context, style: WidgetStyle, cfg: WidgetConfig): StyleCustom? {
         if (style.options.isEmpty() && !style.usesPhoto) return null
         val photo = if (style.usesPhoto) {
-            WidgetPhotos.input(WidgetPhotos.fileFor(context, appWidgetId), cfg?.photo)
+            WidgetPhotos.input(WidgetPhotos.shared(context), cfg.photo)
         } else {
             null
         }
-        return StyleCustom(cfg?.options.orEmpty(), photo)
+        return StyleCustom(cfg.options.orEmpty(), photo)
     }
 
     fun displayFor(context: Context, group: String?, subgroup: Int?, nowMillis: Long, shortTitles: Boolean): WidgetDisplay {
@@ -93,15 +93,5 @@ object Widgets {
     }
 
     /** Группы, которые нужны приложению и виджетам — их кэш обновляется, остальные удаляются. */
-    fun groupsInUse(context: Context, excludeIds: Set<Int> = emptySet()): Set<String> {
-        val settings = Settings(context)
-        val configs = WidgetConfigs(context)
-        val result = LinkedHashSet<String>()
-        settings.defaultGroup?.let(result::add)
-        for (id in ids(context)) {
-            if (id in excludeIds) continue
-            configs.get(id)?.group?.let(result::add)
-        }
-        return result
-    }
+    fun groupsInUse(context: Context): Set<String> = setOfNotNull(Settings(context).defaultGroup)
 }

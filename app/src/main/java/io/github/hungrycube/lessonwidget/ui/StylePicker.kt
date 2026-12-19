@@ -93,6 +93,7 @@ fun StylePicker(
     modifier: Modifier = Modifier,
     customFor: (WidgetStyle) -> StyleCustom? = { null },
     refresh: Any? = null,
+    onAdd: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val c = appColors
@@ -171,6 +172,9 @@ fun StylePicker(
                             )
                         }
                         PillButton("Настроить", onClick = { onSetup(st.id) }, kind = PillKind.Soft, modifier = Modifier.fillMaxWidth())
+                        if (onAdd != null) {
+                            PillButton("Добавить виджет", onClick = onAdd, kind = PillKind.Primary, modifier = Modifier.fillMaxWidth())
+                        }
                     }
                 }
             }

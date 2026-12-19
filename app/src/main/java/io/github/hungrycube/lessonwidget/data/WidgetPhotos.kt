@@ -24,7 +24,7 @@ data class PhotoFrame(val focusX: Float = 0.5f, val focusY: Float = 0.5f, val fl
 
 /**
  * Свои фото виджетов: filesDir/widget_photos/<appWidgetId>.jpg. В файле — копия из галереи, уменьшенная до [MAX_SIDE] по длинной стороне.
- * Фото удаляется вместе с виджетом и при смене фото или стиля; черновики выбора — при выходе без сохранения.
+ * Общее фото сохраняется при удалении виджета.
  */
 object WidgetPhotos {
     const val DEFAULT = "default"
@@ -41,8 +41,7 @@ object WidgetPhotos {
     /** Черновик: выбранное, но ещё не сохранённое фото. */
     fun draft(context: Context, key: String): File = File(dir(context), "$key$DRAFT.jpg")
 
-    fun fileFor(context: Context, appWidgetId: Int?): File? =
-        appWidgetId?.let { file(context, "$it") }?.takeIf { it.isFile }
+    fun shared(context: Context): File? = file(context, DEFAULT).takeIf { it.isFile }
 
     // Последние картинки: перерисовка раз в минуту не должна каждый раз распаковывать JPEG.
     private val cache = object : LruCache<String, Bitmap>(24 * 1024) {

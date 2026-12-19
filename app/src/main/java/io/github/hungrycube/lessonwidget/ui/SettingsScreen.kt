@@ -83,7 +83,7 @@ private fun usedFonts(context: Context): String {
 }
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onChangeGroup: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onChangeGroup: () -> Unit, onWidget: () -> Unit = {}) {
     val context = LocalContext.current
     val c = appColors
     val settings = remember { Settings(context) }
@@ -138,8 +138,11 @@ fun SettingsScreen(onBack: () -> Unit, onChangeGroup: () -> Unit) {
                             widgetsChanged()
                         },
                     )
-                    Hint("Пары другой подгруппы не показываются. Отдельному виджету можно выбрать свою.")
+                    Hint("Пары другой подгруппы не показываются.")
                 }
+            }
+            SettingsSection("Виджет") {
+                PillButton("Выбрать стиль и настроить", onClick = onWidget, modifier = Modifier.fillMaxWidth())
             }
             SettingsSection("Тема приложения") {
                 Segmented(

@@ -202,7 +202,7 @@ fun ScheduleScreen(
                         weekLine(schedule, today)?.let { Text(it, style = Type.body, color = c.sec) }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        onConfigureWidget?.let { CircleButton(LucideIcons.pencil, "Настроить этот виджет", it) }
+                        onConfigureWidget?.let { CircleButton(LucideIcons.pencil, "Настроить виджет", it) }
                         if (group != null) RefreshButton(refreshing, onClick = ::refresh)
                         CircleButton(LucideIcons.settings, "Настройки", onSettings)
                     }

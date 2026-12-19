@@ -177,15 +177,21 @@ class AppScreenshotTest {
 
     @Test
     @Config(qualifiers = "w390dp-h1400dp-xhdpi")
-    fun galleryDoesNotApplyOnOpen() {
+    fun galleryAppliesInApp() = gallery(false)
+
+    @Test
+    @Config(qualifiers = "w390dp-h1400dp-xhdpi")
+    fun galleryWaitsForCheckFromHome() = gallery(true)
+
+    private fun gallery(fromHome: Boolean) {
         val configs = io.github.hungrycube.lessonwidget.data.WidgetConfigs(context)
-        configs.set(44, io.github.hungrycube.lessonwidget.data.WidgetConfig(style = "glass", options = mapOf("glassTone" to "frost")))
+        configs.save(io.github.hungrycube.lessonwidget.data.WidgetConfig(style = "glass", options = mapOf("glassTone" to "frost")))
         var saved: StyleDraft? = null
         var saves = 0
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         activity.setContent {
             AppTheme(dark = false) {
-                io.github.hungrycube.lessonwidget.widget.ConfigureScreen(44, { config, draft ->
+                io.github.hungrycube.lessonwidget.widget.ConfigureScreen(if (fromHome) 44 else android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID, { config, draft ->
                     check(config.style == "glass")
                     saves++
                     saved = draft
@@ -199,7 +205,7 @@ class AppScreenshotTest {
         settle()
         val image = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(image))
-        File(out, "gallery.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(out, if (fromHome) "gallery_home.png" else "gallery.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
         fun tap(x: Int, y: Int) {
             val start = SystemClock.uptimeMillis()
             for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
@@ -211,9 +217,12 @@ class AppScreenshotTest {
             settle()
         }
         // Фиксированная ширина 390 dp, xhdpi. «Дымчатое», затем галочка в шапке.
-        tap(296, 727)
         check(saves == 0)
-        tap(352, 36)
+        tap(296, if (fromHome) 434 else 368)
+        if (fromHome) {
+            check(saves == 0)
+            tap(352, 36)
+        }
         check(saves == 1 && saved?.options?.get("glassTone") == "smoke") { "saves=$saves, draft=$saved" }
     }
 

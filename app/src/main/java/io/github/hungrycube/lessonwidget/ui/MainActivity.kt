@@ -4,8 +4,6 @@ import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
@@ -75,9 +73,7 @@ private enum class Screen { SCHEDULE, SETTINGS, PICK }
 @Composable
 private fun AppRoot(args: LaunchArgs) {
     val context = LocalContext.current
-    val editWidget = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        if (it.resultCode == android.app.Activity.RESULT_OK) (context as? android.app.Activity)?.moveTaskToBack(true)
-    }
+    val editWidget = { context.startActivity(Intent(context, ConfigureActivity::class.java)) }
     val settings = remember { Settings(context) }
     val scope = rememberCoroutineScope()
     var defaultGroup by remember { mutableStateOf(settings.defaultGroup) }
@@ -85,8 +81,6 @@ private fun AppRoot(args: LaunchArgs) {
     // Куда вернуться из выбора группы по «Назад».
     var pickReturn by rememberSaveable { mutableStateOf(Screen.SCHEDULE) }
     var viewGroup by remember(args) { mutableStateOf(args.group ?: defaultGroup) }
-    // Открыли с виджета — показываем его группу, а карандаш настраивает именно этот виджет.
-    val widgetId = args.appWidgetId?.takeIf { args.group != null }
 
     ScreenTransition(screen, depth = { it.ordinal }) { page ->
         when (page) {
@@ -113,16 +107,10 @@ private fun AppRoot(args: LaunchArgs) {
                     pickReturn = Screen.SCHEDULE
                     screen = Screen.PICK
                 },
-                onConfigureWidget = widgetId?.let { id ->
-                    {
-                        editWidget.launch(
-                            Intent(context, ConfigureActivity::class.java)
-                                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id),
-                        )
-                    }
-                },
+                onConfigureWidget = editWidget,
             )
             Screen.SETTINGS -> SettingsScreen(
+                onWidget = editWidget,
                 onBack = {
                     viewGroup = defaultGroup
                     screen = Screen.SCHEDULE

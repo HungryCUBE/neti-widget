@@ -12,7 +12,7 @@ import kotlinx.serialization.json.Json
 class Settings(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    /** Группа по умолчанию — для приложения и виджетов без своей группы. */
+    /** Общая группа расписания и виджета. */
     var defaultGroup: String?
         get() = prefs.getString("default_group", null)
         set(value) = prefs.edit { putString("default_group", value) }
@@ -56,7 +56,7 @@ class Settings(context: Context) {
     }
 }
 
-/** Настройки одного виджета. null в поле — «как в приложении». */
+/** Общее оформление. Поля group и subgroup нужны для чтения старых записей. */
 @Serializable
 data class WidgetConfig(
     val group: String? = null,
@@ -65,7 +65,7 @@ data class WidgetConfig(
     val subgroup: Int? = null,
     /** Настройки стиля (подложка, затемнение…). */
     val options: Map<String, String>? = null,
-    /** Кадр своего фото; само фото — WidgetPhotos.file(<appWidgetId>). */
+    /** Кадр своего фото; само фото — WidgetPhotos.shared(context). */
     val photo: PhotoFrame? = null,
     val shortTitles: Boolean? = null,
 )
@@ -74,11 +74,24 @@ class WidgetConfigs(private val context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("widgets", Context.MODE_PRIVATE)
     private val json = Json { ignoreUnknownKeys = true }
 
-    fun get(appWidgetId: Int): WidgetConfig? = synchronized(prefs) {
-        val raw = prefs.getString(key(appWidgetId), null) ?: return null
-        val saved = runCatching { json.decodeFromString(WidgetConfig.serializer(), raw) }.getOrNull() ?: return null
-        if (saved.shortTitles != null) return saved
-        val config = Settings(context).legacyConfig(saved)
+    private fun read(key: String): WidgetConfig? = prefs.getString(key, null)?.let {
+        runCatching { json.decodeFromString(WidgetConfig.serializer(), it) }.getOrNull()
+    }
+
+    fun shared(): WidgetConfig = synchronized(prefs) {
+        read("shared") ?: migrate()
+    }
+
+    private fun migrate(): WidgetConfig {
+        val id = io.github.hungrycube.lessonwidget.widget.Widgets.ids(context).sorted()
+            .firstOrNull { prefs.contains(key(it)) }
+        val saved = id?.let { read(key(it)) } ?: WidgetConfig()
+        val settings = Settings(context)
+        if (settings.defaultGroup == null && saved.group != null) {
+            settings.defaultGroup = saved.group
+            settings.subgroup = saved.subgroup ?: 0
+        }
+        val config = if (saved.shortTitles == null) settings.legacyConfig(saved) else saved
         val night = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
         val options = config.options.orEmpty().mapValues { (key, value) ->
@@ -88,23 +101,21 @@ class WidgetConfigs(private val context: Context) {
                 else -> value
             }
         }
-        if (config.style == "photo") {
-            val from = WidgetPhotos.file(context, WidgetPhotos.DEFAULT)
-            val to = WidgetPhotos.file(context, "$appWidgetId")
-            if (from.isFile && !to.isFile) runCatching { WidgetPhotos.copy(from, to) }
+        if (id != null) {
+            val from = WidgetPhotos.file(context, "$id")
+            if (from.isFile) runCatching { WidgetPhotos.copy(from, WidgetPhotos.file(context, WidgetPhotos.DEFAULT)) }
                 .onFailure { CrashLog.record(context, "Перенос фото", it) }
         }
-        config.copy(options = options).also { set(appWidgetId, it) }
+        return config.copy(group = null, subgroup = null, options = options).also { save(it) }
     }
 
-    fun set(appWidgetId: Int, config: WidgetConfig) = synchronized(prefs) {
-        val saved = config.copy(shortTitles = config.shortTitles ?: true)
-        prefs.edit { putString(key(appWidgetId), json.encodeToString(WidgetConfig.serializer(), saved)) }
+    fun save(config: WidgetConfig) = synchronized(prefs) {
+        val shared = config.copy(group = null, subgroup = null, shortTitles = config.shortTitles ?: true)
+        prefs.edit { putString("shared", json.encodeToString(WidgetConfig.serializer(), shared)) }
     }
 
     fun remove(appWidgetId: Int) = synchronized(prefs) { prefs.edit { remove(key(appWidgetId)) } }
 
-    fun ids(): List<Int> = prefs.all.keys.mapNotNull { it.removePrefix("w_").toIntOrNull() }
 
     private fun key(id: Int) = "w_$id"
 }

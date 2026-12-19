@@ -99,24 +99,42 @@ class WidgetLifecycleTest {
     }
 
     @Test
-    fun legacyStyleStaysWithItsWidgetOnly() {
+    fun legacyStyleMigratesOnceAndNewStyleAppliesToAll() {
         context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit()
             .putString("default_style", "nothing").putBoolean("short_titles", false)
             .putString("default_options", """{"nothingTheme":"auto","nothingAccent":"red"}""").apply()
         context.getSharedPreferences("widgets", Context.MODE_PRIVATE).edit().putString("w_44", "{}").apply()
         val configs = WidgetConfigs(context)
-        val old = checkNotNull(configs.get(44))
+        bindWidget(44)
+        val old = configs.shared()
         assertEquals("nothing", old.style)
         assertTrue(old.options?.get("nothingTheme") in listOf("light", "dark"))
         assertEquals("red", old.options?.get("nothingAccent"))
         assertEquals(false, old.shortTitles)
-        configs.set(45, WidgetConfig(style = "glass"))
-        assertEquals(true, configs.get(45)?.shortTitles)
-        assertTrue(configs.get(45)?.options.isNullOrEmpty())
-        assertEquals(old, configs.get(44))
+        bindWidget(45)
+        configs.save(WidgetConfig(style = "glass"))
+        assertEquals("glass", Widgets.state(context, 44).style.id)
+        assertEquals("glass", Widgets.state(context, 45).style.id)
+        configs.remove(44)
+        assertEquals("glass", WidgetConfigs(context).shared().style)
         val intent = io.github.hungrycube.lessonwidget.widget.configureIntent(context, 45)
         assertEquals(45, intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1))
         assertTrue(intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+    }
+
+    @Test
+    fun installedStyleAndPhotoSurviveMigration() {
+        bindWidget(44)
+        context.getSharedPreferences("widgets", Context.MODE_PRIVATE).edit()
+            .putString("w_44", """{"style":"photo","shortTitles":false,"photo":{"flip":true}}""").apply()
+        val photos = io.github.hungrycube.lessonwidget.data.WidgetPhotos
+        photos.dir(context).mkdirs()
+        photos.file(context, "44").writeText("original")
+        val shared = WidgetConfigs(context).shared()
+        assertEquals("photo", shared.style)
+        assertEquals(true, shared.photo?.flip)
+        assertEquals(false, shared.shortTitles)
+        assertEquals("original", photos.shared(context)?.readText())
     }
 
     @Test
@@ -154,7 +172,7 @@ class WidgetLifecycleTest {
         )
         ScheduleRepository(context).save(schedule)
         Settings(context).defaultGroup = "ЭМ-63"
-        WidgetConfigs(context).set(3, WidgetConfig(style = "terminal", shortTitles = false))
+        WidgetConfigs(context).save(WidgetConfig(style = "terminal", shortTitles = false))
         bindWidget(3, Bundle().apply {
             putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 316)
             putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 316)
