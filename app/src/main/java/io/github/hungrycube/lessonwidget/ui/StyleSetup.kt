@@ -8,11 +8,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,22 +21,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +69,7 @@ import io.github.hungrycube.lessonwidget.render.WidgetRenderer
 import io.github.hungrycube.lessonwidget.render.WidgetStyle
 import io.github.hungrycube.lessonwidget.render.theme.OptionSpec
 import io.github.hungrycube.lessonwidget.render.theme.ThemeLoader
+import io.github.hungrycube.lessonwidget.ui.design.AppCard
 import io.github.hungrycube.lessonwidget.ui.design.AppSwitch
 import io.github.hungrycube.lessonwidget.ui.design.CircleButton
 import io.github.hungrycube.lessonwidget.ui.design.Dims
@@ -79,12 +82,14 @@ import io.github.hungrycube.lessonwidget.ui.design.SectionLabel
 import io.github.hungrycube.lessonwidget.ui.design.Segmented
 import io.github.hungrycube.lessonwidget.ui.design.Type
 import io.github.hungrycube.lessonwidget.ui.design.appColors
+import io.github.hungrycube.lessonwidget.ui.design.bounceClick
+import io.github.hungrycube.lessonwidget.ui.design.softShadow
+import java.io.File
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
-import kotlin.math.roundToInt
 
 /** Что выбрано на экране настройки стиля: значения настроек, кадр фото и, если выбрали новое фото, — его черновик. */
 data class StyleDraft(val options: Map<String, String>, val frame: PhotoFrame, val newPhoto: File? = null)
@@ -168,12 +173,15 @@ fun StyleSetupScreen(
     }
     // Изменения применяются сразу; пока палец двигает фото — не дёргаем виджет на каждый пиксель.
     val change by rememberUpdatedState(onChange)
-    LaunchedEffect(options, frame, newPhoto, version, dragging) {
-        if (dragging) return@LaunchedEffect
+    var closing by remember { mutableStateOf(false) }
+    LaunchedEffect(options, frame, newPhoto, version, dragging, closing) {
+        if (closing || dragging) return@LaunchedEffect
         delay(250)
         change(StyleDraft(options, frame, newPhoto))
     }
     fun close() {
+        if (closing) return
+        closing = true
         onChange(StyleDraft(options, frame, newPhoto))
         onBack()
     }
@@ -183,8 +191,9 @@ fun StyleSetupScreen(
 
     BackHandler(onBack = ::close)
     val scroll = rememberScrollState()
+    val showDivider by remember { derivedStateOf { scroll.value > 0 } }
     Column(Modifier.fillMaxSize().background(c.bg)) {
-        ScreenHeader(style.title, ::close, divider = scroll.value > 0)
+        ScreenHeader(style.title, ::close, divider = showDivider)
         Column(
             Modifier
                 .weight(1f)
@@ -196,9 +205,10 @@ fun StyleSetupScreen(
                 Modifier
                     .fillMaxWidth()
                     .height(210.dp)
+                    .softShadow(c.segShadow, 26.dp, c.previewBackdrop, 8.dp, 4.dp)
                     .clip(RoundedCornerShape(26.dp))
                     .background(c.previewBackdrop)
-                    .then(if (tapToPick) Modifier.clickable(onClickLabel = "Выбрать фото", onClick = ::pickPhoto) else Modifier),
+                    .then(if (tapToPick) Modifier.bounceClick(onClickLabel = "Выбрать фото", onClick = ::pickPhoto) else Modifier),
                 contentAlignment = Alignment.Center,
             ) {
                 if (style.usesPhoto) {
@@ -297,9 +307,16 @@ fun StyleSetupScreen(
                 }
             }
             if (style.options.isNotEmpty()) {
-                Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     for ((name, o) in style.options) {
-                        OptionRow(o, options[name].orEmpty()) { v -> options = options + (name to v) }
+                        val update = { v: String -> options = options + (name to v) }
+                        if (o.type == "choice") {
+                            OptionRow(o, options[name].orEmpty(), update)
+                        } else {
+                            AppCard(padding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
+                                OptionRow(o, options[name].orEmpty(), update)
+                            }
+                        }
                     }
                 }
             }
@@ -309,6 +326,7 @@ fun StyleSetupScreen(
 }
 
 /** Одна настройка стиля: выбор из нескольких, число ползунком или переключатель. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun OptionRow(o: OptionSpec, value: String, onChange: (String) -> Unit) {
     val c = appColors
@@ -334,11 +352,15 @@ private fun OptionRow(o: OptionSpec, value: String, onChange: (String) -> Unit) 
                 value = v,
                 onValueChange = { onChange(it.roundToInt().toString()) },
                 valueRange = o.min..o.max,
-                colors = SliderDefaults.colors(
-                    thumbColor = c.primary,
-                    activeTrackColor = c.primary,
-                    inactiveTrackColor = c.clearBg,
-                ),
+                thumb = {
+                    Box(Modifier.size(27.dp).softShadow(c.segShadow, 14.dp, Color.White, 5.dp, 2.dp))
+                },
+                track = { slider ->
+                    val fraction = (slider.value - o.min) / (o.max - o.min).coerceAtLeast(1f)
+                    Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(c.clearBg)) {
+                        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(6.dp).background(c.primary))
+                    }
+                },
             )
         }
         else -> Row(Modifier.heightIn(min = Dims.touch), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -8,8 +8,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,11 +17,16 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,11 +72,13 @@ import io.github.hungrycube.lessonwidget.ui.design.Segmented
 import io.github.hungrycube.lessonwidget.ui.design.StatusDot
 import io.github.hungrycube.lessonwidget.ui.design.Type
 import io.github.hungrycube.lessonwidget.ui.design.appColors
+import io.github.hungrycube.lessonwidget.ui.design.bounceClick
+import io.github.hungrycube.lessonwidget.ui.design.slideSpring
 import io.github.hungrycube.lessonwidget.widget.WidgetUpdater
-import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import kotlinx.coroutines.launch
 
 private val DAY_NAMES = listOf("понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье")
 private val MONTHS_GEN = listOf("января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря")
@@ -139,7 +146,7 @@ fun ScheduleScreen(
     var schedule by remember(group) { mutableStateOf(group?.let(repo::load)) }
     var refreshing by remember { mutableStateOf(false) }
     var error by remember(group) { mutableStateOf<String?>(null) }
-    var mode by rememberSaveable { mutableIntStateOf(initialMode) }
+    val pager = rememberPagerState(initialPage = initialMode) { 2 }
     var weekOffset by rememberSaveable(group) { mutableIntStateOf(0) }
     val now = rememberNow()
     val subgroup = settings.subgroup.takeIf { it > 0 }
@@ -179,78 +186,87 @@ fun ScheduleScreen(
 
     val today = Instant.ofEpochMilli(now).atZone(NOVOSIBIRSK).toLocalDate()
     val bars = WindowInsets.systemBars.asPaddingValues()
-    LazyColumn(
-        Modifier.fillMaxSize().background(c.bg),
-        contentPadding = PaddingValues(
-            start = Dims.side,
-            end = Dims.side,
-            top = bars.calculateTopPadding() + 18.dp,
-            bottom = bars.calculateBottomPadding() + 28.dp,
-        ),
-    ) {
-        item(key = "header") {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-                Column(Modifier.weight(1f).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val title = if (group == null) "Расписание НЭТИ" else groupTitle(schedule, group, info?.faculty)
-                    AutoShrinkText(title, Type.display, c.text)
-                    weekLine(schedule, today)?.let { Text(it, style = Type.body, color = c.sec) }
+    BoxWithConstraints(Modifier.fillMaxSize().background(c.bg).padding(top = bars.calculateTopPadding())) {
+        // В альбомной ориентации и при крупном шрифте оставляем место списку.
+        val headerLimit = if (group == null) maxHeight else maxHeight * 0.52f
+        Column(Modifier.fillMaxSize()) {
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = headerLimit)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = Dims.side, vertical = 16.dp),
+            ) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+                    Column(Modifier.weight(1f).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        val title = if (group == null) "Расписание НЭТИ" else groupTitle(schedule, group, info?.faculty)
+                        AutoShrinkText(title, Type.display, c.text)
+                        weekLine(schedule, today)?.let { Text(it, style = Type.body, color = c.sec) }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        onConfigureWidget?.let { CircleButton(LucideIcons.pencil, "Настроить этот виджет", it) }
+                        if (group != null) RefreshButton(refreshing, onClick = ::refresh)
+                        CircleButton(LucideIcons.settings, "Настройки", onSettings)
+                    }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    onConfigureWidget?.let { CircleButton(LucideIcons.pencil, "Настроить этот виджет", it) }
-                    if (group != null) RefreshButton(refreshing, onClick = ::refresh)
-                    CircleButton(LucideIcons.settings, "Настройки", onSettings)
-                }
-            }
-        }
-        if (group != null) {
-            item(key = "status") { StatusLine(schedule, refreshing, error, now) }
-        }
-        update?.let { rel -> item(key = "update") { UpdateCard(rel, Modifier.padding(top = 14.dp)) } }
-        if (group == null) {
-            item(key = "nogroup") {
-                EmptyState(
-                    LucideIcons.users,
-                    "Группа не выбрана",
-                    "Выберите свою группу — расписание загрузится с сайта НГТУ.",
-                    modifier = Modifier.padding(top = 24.dp),
-                    action = "Выбрать группу",
-                    onAction = onPickGroup,
-                )
-            }
-            return@LazyColumn
-        }
-        item(key = "tabs") {
-            Segmented(
-                options = listOf(0, 1),
-                selected = mode,
-                label = { if (it == 0) "Сегодня" else "Неделя" },
-                onSelect = { mode = it },
-                modifier = Modifier.padding(top = 18.dp),
-            )
-        }
-        val s = schedule
-        if (s == null) {
-            item(key = "nodata") {
-                if (refreshing) {
-                    EmptyState(null, "Загружаю расписание", "Берём его с сайта НГТУ, это несколько секунд.", Modifier.padding(top = 24.dp), loading = true)
-                } else {
+                if (group != null) StatusLine(schedule, refreshing, error, now)
+                update?.let { UpdateCard(it, Modifier.padding(top = 14.dp)) }
+                if (group == null) {
                     EmptyState(
-                        LucideIcons.wifiOff,
-                        "Расписания пока нет",
-                        error ?: "Нажмите «Обновить», когда появится интернет.",
-                        Modifier.padding(top = 24.dp),
-                        action = "Обновить",
-                        onAction = ::refresh,
+                        LucideIcons.users, "Группа не выбрана",
+                        "Выберите свою группу — расписание загрузится с сайта НГТУ.",
+                        modifier = Modifier.padding(top = 24.dp),
+                        action = "Выбрать группу",
+                        onAction = onPickGroup,
                     )
                 }
             }
-            return@LazyColumn
-        }
-        val cal = ScheduleCalendar(s, subgroup)
-        if (mode == 0) {
-            todayItems(cal, today, now)
-        } else {
-            weekItems(cal, today, now, weekOffset, onWeek = { weekOffset = it })
+            if (group == null) return@Column
+            Segmented(
+                options = listOf(0, 1),
+                selected = pager.currentPage,
+                label = { if (it == 0) "Сегодня" else "Неделя" },
+                position = { pager.currentPage + pager.currentPageOffsetFraction },
+                onSelect = { page ->
+                    scope.launch { pager.animateScrollToPage(page, animationSpec = slideSpring) }
+                },
+                modifier = Modifier.padding(horizontal = Dims.side),
+            )
+            HorizontalPager(
+                state = pager,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                beyondViewportPageCount = 1,
+            ) { mode ->
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = Dims.side, end = Dims.side, bottom = bars.calculateBottomPadding() + 28.dp,
+                    ),
+                ) {
+                    val s = schedule
+                    if (s == null) {
+                        item(key = "nodata") {
+                            if (refreshing) {
+                                EmptyState(null, "Загружаю расписание", "Берём его с сайта НГТУ, это несколько секунд.", Modifier.padding(top = 24.dp), loading = true)
+                            } else {
+                                EmptyState(
+                                    LucideIcons.wifiOff,
+                                    "Расписания пока нет",
+                                    error ?: "Нажмите «Обновить», когда появится интернет.",
+                                    Modifier.padding(top = 24.dp),
+                                    action = "Обновить",
+                                    onAction = ::refresh,
+                                )
+                            }
+                        }
+                        return@LazyColumn
+                    }
+                    val cal = ScheduleCalendar(s, subgroup)
+                    if (mode == 0) {
+                        todayItems(cal, today, now)
+                    } else {
+                        weekItems(cal, today, now, weekOffset, onWeek = { weekOffset = it })
+                    }
+                }
+            }
         }
     }
 }
@@ -361,7 +377,7 @@ private fun LazyListScope.weekItems(cal: ScheduleCalendar, today: LocalDate, now
             Column(
                 Modifier
                     .weight(1f)
-                    .then(if (weekOffset != 0) Modifier.clickable(onClickLabel = "К текущей неделе") { onWeek(0) } else Modifier),
+                    .then(if (weekOffset != 0) Modifier.bounceClick(onClickLabel = "К текущей неделе") { onWeek(0) } else Modifier),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
@@ -432,11 +448,14 @@ private fun DayHeader(title: String, date: String?, isToday: Boolean = false, to
 private fun LessonCard(slot: Slot, lesson: Lesson, badge: SlotBadge?, past: Boolean, modifier: Modifier = Modifier) {
     val c = appColors
     AppCard(
-        modifier.alpha(if (past) 0.6f else 1f),
+        modifier,
         padding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(Modifier.width(50.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(
+            modifier = Modifier.alpha(if (past) 0.65f else 1f),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.widthIn(min = 54.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(formatMinute(slot.startMinute), style = Type.time, color = c.text, maxLines = 1)
                 Text(formatMinute(slot.endMinute), style = Type.caption, color = c.sec, maxLines = 1)
             }

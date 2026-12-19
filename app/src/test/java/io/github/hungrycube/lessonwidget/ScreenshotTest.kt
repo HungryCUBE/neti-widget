@@ -86,6 +86,19 @@ class ScreenshotTest {
         ).bitmap
 
     @Test
+    fun darkWidgetThemes() {
+        val now = nsk(2026, 10, 26, 11, 11)
+        val demo = Demo.display(now)
+        for (id in listOf("nothing", "neti")) {
+            val style = Styles.byId(context, id)
+            val dark = StyleCustom(mapOf("${id}Theme" to "dark"))
+            val bitmap = render(style, demo, 316f, 168f, now, custom = dark)
+            check(!bitmap.sameAs(render(style, demo, 316f, 168f, now)))
+            save("${id}_dark", bitmap)
+        }
+    }
+
+    @Test
     fun eachStyleLikeTheMockup() {
         val now = nsk(2026, 10, 26, 11, 11)
         val demo = Demo.display(now)

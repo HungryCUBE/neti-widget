@@ -47,6 +47,7 @@ object LucideIcons {
         "M10 2v2", "M14 2v2", "M6 2v2",
         "M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1 -4 4H7a4 4 0 0 1 -4 -4V9a1 1 0 0 1 1 -1h14a4 4 0 1 1 0 8h-1",
     )
+    val moon = icon("moon", "M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z")
     val sun = icon(
         "sun",
         circle(12f, 12f, 4f),

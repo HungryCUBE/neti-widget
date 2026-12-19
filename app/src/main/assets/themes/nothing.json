@@ -4,7 +4,14 @@
   "name": "Nothing",
   "order": 70,
   "layout": "dots",
+  "options": {
+    "nothingTheme": {
+      "type": "choice", "label": "Тема", "default": "light",
+      "values": ["light", "dark"], "labels": {"light": "Светлая", "dark": "Тёмная"}
+    }
+  },
   "palette": {
+    "previewBg": "#D4D4D1",
     "surface": "#F6F6F4",
     "text": "#111111",
     "secondary": "#111111",
@@ -39,6 +46,12 @@
     "nextTitle": " {next}"
   },
   "variants": {
+    "nothingTheme:dark": {
+      "palette": {
+        "surface": "#29292A", "text": "#FFFFFF", "secondary": "#F4F4F5",
+        "muted": "#CACACD", "track": "#686869", "previewBg": "#99999B", "accent": "#FF4249"
+      }
+    },
     "compact": {
       "metrics": {"heroWidth": 1},
       "typography": {"hero": {"size": 44}, "counter": {"size": 44}},
@@ -46,5 +59,5 @@
       "strings": {"headerRight": ""}
     }
   },
-  "backdrop": {"layers": [{"type": "solid", "color": "#D4D4D1"}]}
+  "backdrop": {"layers": [{"type": "solid", "color": "@previewBg"}]}
 }

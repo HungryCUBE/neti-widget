@@ -5,6 +5,9 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
+import java.time.Duration
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
@@ -110,6 +113,47 @@ class AppScreenshotTest {
     }
 
     @Test
+    fun swipeKeepsScheduleHeaderInPlace() {
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        activity.setContent {
+            AppTheme(dark = false) { ScheduleScreen("ЭМ-63", {}, {}, null) }
+        }
+        idle(8)
+        val view = activity.window.decorView
+        val clock = shadowOf(Looper.getMainLooper())
+        fun capture(): Bitmap {
+            val image = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(image))
+            return image
+        }
+        val start = SystemClock.uptimeMillis()
+        fun touch(action: Int, x: Float) {
+            val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, view.width * x, view.height * 0.48f, 0)
+            view.dispatchTouchEvent(event)
+            event.recycle()
+            clock.idleFor(Duration.ofMillis(32))
+        }
+        val today = capture()
+        touch(MotionEvent.ACTION_DOWN, 0.9f)
+        for (step in 1..5) touch(MotionEvent.ACTION_MOVE, 0.9f - step * 0.10f)
+        val moving = capture()
+        touch(MotionEvent.ACTION_MOVE, 0.13f)
+        touch(MotionEvent.ACTION_UP, 0.1f)
+        clock.idleFor(Duration.ofMillis(700))
+        val week = capture()
+
+        fun Bitmap.section(top: Int, height: Int) = Bitmap.createBitmap(this, 0, top, width, height)
+        // Фиксированный экран xhdpi. Сравниваем шапку, сегменты и список отдельно.
+        for (frame in listOf(moving, week)) {
+            check(today.section(0, 210).sameAs(frame.section(0, 210)))
+            check(!today.section(230, 90).sameAs(frame.section(230, 90)))
+            check(!today.section(380, 500).sameAs(frame.section(380, 500)))
+        }
+        check(!moving.section(230, 90).sameAs(week.section(230, 90)))
+        File(out, "home_swipe.png").outputStream().use { moving.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
     fun homeEveningShowsTomorrow() {
         setNow(nsk(2026, 10, 27, 20, 30))
         home("home_evening_light", dark = false)
@@ -128,7 +172,11 @@ class AppScreenshotTest {
     @Test
     @Config(qualifiers = "w390dp-h3000dp-xhdpi")
     fun settings() {
+        val settings = Settings(context)
+        settings.defaultOptions = mapOf("nothingTheme" to "dark", "netiTheme" to "dark")
+        settings.defaultStyle = "nothing"
         shot("settings_light", dark = false, wait = 60) { SettingsScreen(onBack = {}, onChangeGroup = {}) }
+        settings.defaultStyle = "neti"
         shot("settings_dark", dark = true, wait = 60) { SettingsScreen(onBack = {}, onChangeGroup = {}) }
     }
 

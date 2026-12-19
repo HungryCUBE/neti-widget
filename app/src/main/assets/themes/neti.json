@@ -4,7 +4,14 @@
   "name": "НЭТИ",
   "order": 90,
   "layout": "tags",
+  "options": {
+    "netiTheme": {
+      "type": "choice", "label": "Тема", "default": "light",
+      "values": ["light", "dark"], "labels": {"light": "Светлая", "dark": "Тёмная"}
+    }
+  },
   "palette": {
+    "previewBg": "#EBE7E2",
     "surface": "#FFFFFF",
     "text": "#111111",
     "secondary": "#111111",
@@ -45,6 +52,12 @@
     "nextRight": {"parts": ["{nextStart}", "{nextRoom}"], "sep": " | "}
   },
   "variants": {
+    "netiTheme:dark": {
+      "palette": {
+        "surface": "#0E0E0F", "text": "#FFFFFF", "secondary": "#F4F4F5",
+        "muted": "#CACACD", "track": "#343438", "previewBg": "#292A2E"
+      }
+    },
     "compact": {
       "typography": {"counter": {"size": 13}, "title": {"size": 19}},
       "flags": {"badgeCounter": true},
@@ -57,7 +70,7 @@
   },
   "backdrop": {
     "layers": [
-      {"type": "solid", "color": "#EBE7E2"},
+      {"type": "solid", "color": "@previewBg"},
       {"type": "band", "x": 0.70, "width": 3, "angle": -28, "pivot": [0.78, 0.5], "color": "#D0124F"},
       {"type": "band", "x": 0.76, "width": 2, "angle": -28, "pivot": [0.78, 0.5], "color": "#D0124F"}
     ]

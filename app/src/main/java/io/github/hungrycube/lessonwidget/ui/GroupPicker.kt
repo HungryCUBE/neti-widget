@@ -1,9 +1,9 @@
 package io.github.hungrycube.lessonwidget.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -69,9 +69,12 @@ import io.github.hungrycube.lessonwidget.ui.design.PillButton
 import io.github.hungrycube.lessonwidget.ui.design.PillKind
 import io.github.hungrycube.lessonwidget.ui.design.ScreenHeader
 import io.github.hungrycube.lessonwidget.ui.design.SectionLabel
+import io.github.hungrycube.lessonwidget.ui.design.SelectMark
 import io.github.hungrycube.lessonwidget.ui.design.StatusDot
 import io.github.hungrycube.lessonwidget.ui.design.Type
 import io.github.hungrycube.lessonwidget.ui.design.appColors
+import io.github.hungrycube.lessonwidget.ui.design.bounceClick
+import io.github.hungrycube.lessonwidget.ui.design.cardSurface
 import kotlinx.coroutines.launch
 
 /** Результаты поиска одного факультета, внутри — по курсам. */
@@ -282,7 +285,8 @@ fun GroupPickerScreen(
 private fun SearchField(value: String, onValueChange: (String) -> Unit, focus: FocusRequester, onSearch: () -> Unit) {
     val c = appColors
     var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(18.dp)
+    val outline by animateColorAsState(if (focused) c.primary else c.cardBorder, label = "focus")
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
@@ -299,9 +303,8 @@ private fun SearchField(value: String, onValueChange: (String) -> Unit, focus: F
             Row(
                 Modifier
                     .height(52.dp)
-                    .clip(shape)
-                    .background(c.soft)
-                    .then(if (focused) Modifier.border(2.dp, c.primary, shape) else Modifier)
+                    .cardSurface(18.dp)
+                    .border(1.5.dp, outline, shape)
                     .padding(start = 14.dp, end = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -317,7 +320,7 @@ private fun SearchField(value: String, onValueChange: (String) -> Unit, focus: F
                             .size(32.dp)
                             .clip(CircleShape)
                             .background(c.clearBg)
-                            .clickable(role = Role.Button) { onValueChange("") }
+                            .bounceClick(role = Role.Button) { onValueChange("") }
                             .semantics { contentDescription = "Очистить" },
                         contentAlignment = Alignment.Center,
                     ) {
@@ -333,13 +336,10 @@ private fun SearchField(value: String, onValueChange: (String) -> Unit, focus: F
 @Composable
 private fun GroupList(groups: List<GroupInfo>, current: String?, onClick: (String) -> Unit) {
     val c = appColors
-    val shape = RoundedCornerShape(Dims.cardRadius)
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(c.card)
-            .border(1.dp, c.cardBorder, shape),
+            .cardSurface(Dims.cardRadius),
     ) {
         for ((i, g) in groups.withIndex()) {
             val selected = g.name == current
@@ -348,9 +348,9 @@ private fun GroupList(groups: List<GroupInfo>, current: String?, onClick: (Strin
                     .fillMaxWidth()
                     .heightIn(min = 62.dp)
                     .drawBehind {
-                        if (i > 0) drawLine(c.cardBorder, Offset(0f, 0.5.dp.toPx()), Offset(size.width, 0.5.dp.toPx()), strokeWidth = 1.dp.toPx())
+                        if (i > 0) drawLine(c.cardBorder, Offset(18.dp.toPx(), 0.5.dp.toPx()), Offset(size.width, 0.5.dp.toPx()), strokeWidth = 1.dp.toPx())
                     }
-                    .clickable(onClickLabel = "Выбрать группу ${g.name}") { onClick(g.name) }
+                    .bounceClick(onClickLabel = "Выбрать группу ${g.name}") { onClick(g.name) }
                     .padding(start = 18.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -361,12 +361,11 @@ private fun GroupList(groups: List<GroupInfo>, current: String?, onClick: (Strin
                         .joinToString(" · ")
                     if (about.isNotEmpty()) Text(about, style = Type.caption, color = c.sec)
                 }
-                Icon(
-                    if (selected) LucideIcons.check else LucideIcons.chevronRight,
-                    contentDescription = if (selected) "Выбрана" else null,
-                    tint = if (selected) c.primary else c.ter,
-                    modifier = Modifier.size(18.dp),
-                )
+                if (selected) {
+                    SelectMark(true, Modifier.semantics { contentDescription = "Выбрана" })
+                } else {
+                    Icon(LucideIcons.chevronRight, null, Modifier.size(17.dp), tint = c.ter)
+                }
             }
         }
     }

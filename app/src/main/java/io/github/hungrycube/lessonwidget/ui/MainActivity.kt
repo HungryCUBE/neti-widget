@@ -6,9 +6,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,13 +13,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import io.github.hungrycube.lessonwidget.data.CrashLog
-import io.github.hungrycube.lessonwidget.render.theme.WallpaperPalette
 import io.github.hungrycube.lessonwidget.data.ScheduleRepository
 import io.github.hungrycube.lessonwidget.data.Settings
-import io.github.hungrycube.lessonwidget.ui.design.appColors
+import io.github.hungrycube.lessonwidget.render.theme.WallpaperPalette
+import io.github.hungrycube.lessonwidget.ui.design.ScreenTransition
 import io.github.hungrycube.lessonwidget.widget.ConfigureActivity
 import io.github.hungrycube.lessonwidget.widget.WidgetUpdater
 import io.github.hungrycube.lessonwidget.widget.Widgets
@@ -72,7 +68,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { PICK, SCHEDULE, SETTINGS }
+private enum class Screen { SCHEDULE, SETTINGS, PICK }
 
 @Composable
 private fun AppRoot(args: LaunchArgs) {
@@ -87,8 +83,8 @@ private fun AppRoot(args: LaunchArgs) {
     // Открыли с виджета — показываем его группу, а карандаш настраивает именно этот виджет.
     val widgetId = args.appWidgetId?.takeIf { args.group != null }
 
-    Box(Modifier.fillMaxSize().background(appColors.bg)) {
-        when (screen) {
+    ScreenTransition(screen, depth = { it.ordinal }) { page ->
+        when (page) {
             Screen.PICK -> GroupPickerScreen(
                 title = "Выбор группы",
                 current = defaultGroup,

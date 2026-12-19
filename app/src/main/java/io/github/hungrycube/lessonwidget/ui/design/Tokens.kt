@@ -25,6 +25,7 @@ data class AppColors(
     val dark: Boolean,
     val bg: Color,
     val card: Color,
+    val cardBottom: Color,
     /** Внутренняя обводка карточек 1 dp и разделители строк. */
     val cardBorder: Color,
     /** Обводка кнопок-контуров. */
@@ -33,7 +34,7 @@ data class AppColors(
     val soft: Color,
     /** Выбранный сегмент. */
     val seg: Color,
-    /** Тень под выбранным сегментом (в тёмной теме её нет). */
+    /** Тень под выбранным сегментом. */
     val segShadow: Color,
     val text: Color,
     val sec: Color,
@@ -54,19 +55,20 @@ data class AppColors(
 
 val LightColors = AppColors(
     dark = false,
-    bg = Color(0xFFFBFAF8),
+    bg = Color(0xFFF8F7F6),
     card = Color(0xFFFFFFFF),
-    cardBorder = Color(0xFFECE9E3),
-    cardBorderStrong = Color(0xFFD6D3CC),
-    soft = Color(0xFFEFEDE8),
+    cardBottom = Color(0xFFFCFCFC),
+    cardBorder = Color(0xFFEEEDEC),
+    cardBorderStrong = Color(0xFFC8C7C7),
+    soft = Color(0xFFEDECEB),
     seg = Color(0xFFFFFFFF),
-    segShadow = Color(0x1A000000),
+    segShadow = Color(0x25000000),
     text = Color(0xFF17171A),
-    sec = Color(0xFF6B6964),
-    ter = Color(0xFF77746E),
+    sec = Color(0xFF615F60),
+    ter = Color(0xFF6A696B),
     primary = Color(0xFF17171A),
     onPrimary = Color(0xFFFFFFFF),
-    clearBg = Color(0xFFDEDBD4),
+    clearBg = Color(0xFFDEDEDF),
     switchOff = Color(0xFFFFFFFF),
     ok = Color(0xFF2FA35A),
     warn = Color(0xFFD9822B),
@@ -75,20 +77,21 @@ val LightColors = AppColors(
 
 val DarkColors = AppColors(
     dark = true,
-    bg = Color(0xFF0F0F11),
-    card = Color(0xFF18181B),
-    cardBorder = Color(0xFF232327),
-    cardBorderStrong = Color(0xFF3A3A40),
-    soft = Color(0xFF1F1F23),
-    seg = Color(0xFF34343A),
-    segShadow = Color.Transparent,
-    text = Color(0xFFF3F2EE),
-    sec = Color(0xFFA3A19C),
-    ter = Color(0xFF8A8883),
-    primary = Color(0xFFF3F2EE),
+    bg = Color(0xFF0D0D0F),
+    card = Color(0xFF202023),
+    cardBottom = Color(0xFF171719),
+    cardBorder = Color(0xFF313135),
+    cardBorderStrong = Color(0xFF656569),
+    soft = Color(0xFF242428),
+    seg = Color(0xFF38383E),
+    segShadow = Color(0x70000000),
+    text = Color(0xFFF9F9F9),
+    sec = Color(0xFFB8B8BB),
+    ter = Color(0xFFA6A6AB),
+    primary = Color(0xFFF9F9F9),
     onPrimary = Color(0xFF111113),
-    clearBg = Color(0xFF34343A),
-    switchOff = Color(0xFFA3A19C),
+    clearBg = Color(0xFF38383E),
+    switchOff = Color(0xFFB8B8BB),
     ok = Color(0xFF2FA35A),
     warn = Color(0xFFE8963F),
     previewBackdrop = Color(0xFF2B2E36),
@@ -100,8 +103,8 @@ val LocalAppColors = staticCompositionLocalOf { LightColors }
 object Dims {
     /** Боковые отступы экранов. */
     val side: Dp = 22.dp
-    val cardRadius: Dp = 22.dp
-    val segOuter: Dp = 16.dp
+    val cardRadius: Dp = 20.dp
+    val segOuter: Dp = 15.dp
     val segInner: Dp = 12.dp
     /** Круглые кнопки и минимальный размер касаемого элемента. */
     val touch: Dp = 44.dp
@@ -135,35 +138,34 @@ private fun style(size: Float, weight: Int, spacing: Float = 0f, lineHeight: Tex
 /** Типографика: размер/жирность как в макетах. */
 object Type {
     /** Заголовок главной «ФМА · ЭМ-63». */
-    val display = style(26f, 700, -0.02f, 30.sp)
+    val display = style(27f, 700, -0.025f, 32.sp)
     /** Заголовок экрана «Настройки». */
-    val screenTitle = style(20f, 700, -0.01f)
+    val screenTitle = style(21f, 700, -0.02f)
     /** Заголовок дня «Сегодня». */
     val dayTitle = style(18f, 700, -0.01f)
     /** Начало пары. */
-    val time = style(17f, 700, -0.01f)
+    val time = style(18f, 700, -0.01f)
     /** Код группы в карточке настроек. */
     val groupCode = style(17f, 600)
     /** Аватар-буква. */
     val avatar = style(17f, 700)
     /** Название пары. */
-    val lessonTitle = style(16f, 600, -0.01f, 21.sp)
+    val lessonTitle = style(16.5f, 600, -0.01f, 21.sp)
     /** Код группы в списке, заголовок пустого состояния. */
     val rowTitle = style(16f, 600)
     /** Текст в поле поиска. */
     val input = style(16f, 500)
     /** Названия пунктов настроек, стилей. */
-    val itemTitle = style(15f, 600)
+    val itemTitle = style(15.5f, 600)
     val body = style(14f, 400)
     val button = style(14f, 600)
-    val segment = style(14f, 500)
     val segmentSelected = style(14f, 600)
     /** «Лекция · ауд. 1-402», длинные пояснения в карточках. */
     val detail = style(13.5f, 400, lineHeight = 19.5.sp)
     /** Подписи под заголовками, преподаватель, конец пары. */
     val caption = style(13f, 400)
     /** Подписи секций «Группа», «Подгруппа». */
-    val label = style(13f, 600)
+    val label = style(13.5f, 600)
     /** «1 пара», строка статуса. */
     val meta = style(12.5f, 500)
     /** Подсказки под настройками. */

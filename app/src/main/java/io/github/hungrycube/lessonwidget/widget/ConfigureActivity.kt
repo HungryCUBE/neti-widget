@@ -8,7 +8,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,13 +54,16 @@ import io.github.hungrycube.lessonwidget.ui.design.LucideIcons
 import io.github.hungrycube.lessonwidget.ui.design.PillButton
 import io.github.hungrycube.lessonwidget.ui.design.PillKind
 import io.github.hungrycube.lessonwidget.ui.design.ScreenHeader
+import io.github.hungrycube.lessonwidget.ui.design.ScreenTransition
 import io.github.hungrycube.lessonwidget.ui.design.SectionLabel
 import io.github.hungrycube.lessonwidget.ui.design.Segmented
 import io.github.hungrycube.lessonwidget.ui.design.SelectMark
 import io.github.hungrycube.lessonwidget.ui.design.SettingsSection
 import io.github.hungrycube.lessonwidget.ui.design.Type
 import io.github.hungrycube.lessonwidget.ui.design.appColors
+import io.github.hungrycube.lessonwidget.ui.design.bounceClick
 import io.github.hungrycube.lessonwidget.ui.groupSubtitle
+import io.github.hungrycube.lessonwidget.ui.needsSetup
 import io.github.hungrycube.lessonwidget.ui.previewDisplay
 import io.github.hungrycube.lessonwidget.work.RefreshScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -190,137 +193,152 @@ private fun ConfigureScreen(appWidgetId: Int, setupOnly: Boolean, onApply: (Widg
         if (hasGroup) onApply(config(), draft)
     }
 
-    if (setup) {
-        val st = Styles.byId(context, style)
-        val g = if (useAppGroup) appGroup else ownGroup
-        StyleSetupScreen(
-            style = st,
-            initial = draft,
-            currentPhoto = currentPhoto,
-            draftFile = draftFile,
-            widthDp = widgetSize.first,
-            heightDp = widgetSize.second,
-            display = { now -> previewDisplay(context, g, (subgroup ?: settings.subgroup).takeIf { it > 0 }, now) },
-            onChange = {
-                draft = it
-                if (hasGroup) onApply(config(), it)
-            },
-            onBack = { if (setupOnly) onClose() else setup = false },
-        )
-        return
-    }
-
-    if (picking) {
-        val canBack = appGroup != null || ownGroup != null
-        GroupPickerScreen(
-            title = "Группа для виджета",
-            current = if (useAppGroup) appGroup else ownGroup,
-            onBack = { if (canBack) picking = false else onClose() },
-            onPicked = {
-                ownGroup = it
-                useAppGroup = false
-                picking = false
-            },
-        )
-        return
-    }
-
-    val group = if (useAppGroup) appGroup else ownGroup
-    val effectiveSubgroup = (subgroup ?: settings.subgroup).takeIf { it > 0 }
-    val subgroups = remember(group) { group?.let { ScheduleRepository(context).load(it) }?.subgroupCount() ?: 0 }
     val scroll = rememberScrollState()
-    BackHandler(onBack = onClose)
-    Column(Modifier.fillMaxSize().background(c.bg)) {
-        ScreenHeader(
-            "Виджет расписания",
-            onBack = onClose,
-            divider = scroll.value > 0,
-            backIcon = LucideIcons.close,
-            backDescription = "Закрыть",
-        )
-        Column(
-            Modifier
-                .weight(1f)
-                .verticalScroll(scroll)
-                .navigationBarsPadding()
-                .padding(start = Dims.side, end = Dims.side, top = 8.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp),
-        ) {
-            SettingsSection("Группа") {
-                AppCard(padding = PaddingValues(0.dp)) {
-                    if (appGroup != null) {
+    val showDivider by remember { derivedStateOf { scroll.value > 0 } }
+    val page = when {
+        setup -> WidgetPage.STYLE
+        picking -> WidgetPage.GROUP
+        else -> WidgetPage.OVERVIEW
+    }
+    ScreenTransition(page, depth = { if (it == WidgetPage.OVERVIEW) 0 else 1 }) { current ->
+        if (current == WidgetPage.STYLE) {
+            val st = Styles.byId(context, style)
+            val g = if (useAppGroup) appGroup else ownGroup
+            StyleSetupScreen(
+                style = st,
+                initial = draft,
+                currentPhoto = currentPhoto,
+                draftFile = draftFile,
+                widthDp = widgetSize.first,
+                heightDp = widgetSize.second,
+                display = { now -> previewDisplay(context, g, (subgroup ?: settings.subgroup).takeIf { it > 0 }, now) },
+                onChange = {
+                    draft = it.copy(options = draft.options + it.options)
+                    if (hasGroup) onApply(config(), draft)
+                },
+                onBack = { if (setupOnly) onClose() else setup = false },
+            )
+            return@ScreenTransition
+        }
+
+        if (current == WidgetPage.GROUP) {
+            val canBack = appGroup != null || ownGroup != null
+            GroupPickerScreen(
+                title = "Группа для виджета",
+                current = if (useAppGroup) appGroup else ownGroup,
+                onBack = { if (canBack) picking = false else onClose() },
+                onPicked = {
+                    ownGroup = it
+                    useAppGroup = false
+                    picking = false
+                },
+            )
+            return@ScreenTransition
+        }
+
+        val group = if (useAppGroup) appGroup else ownGroup
+        val effectiveSubgroup = (subgroup ?: settings.subgroup).takeIf { it > 0 }
+        val subgroups = remember(group) { group?.let { ScheduleRepository(context).load(it) }?.subgroupCount() ?: 0 }
+        BackHandler(onBack = onClose)
+        Column(Modifier.fillMaxSize().background(c.bg)) {
+            ScreenHeader(
+                "Виджет расписания",
+                onBack = onClose,
+                divider = showDivider,
+                backIcon = LucideIcons.close,
+                backDescription = "Закрыть",
+            )
+            Column(
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(scroll)
+                    .navigationBarsPadding()
+                    .padding(start = Dims.side, end = Dims.side, top = 8.dp, bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(22.dp),
+            ) {
+                SettingsSection("Группа") {
+                    AppCard(padding = PaddingValues(0.dp)) {
+                        if (appGroup != null) {
+                            ChoiceRow(
+                                title = "Как в приложении",
+                                subtitle = listOfNotNull(appGroup, groupSubtitle(context, appGroup)).joinToString(" · "),
+                                selected = useAppGroup,
+                                divider = false,
+                                onClick = { useAppGroup = true },
+                            )
+                        }
                         ChoiceRow(
-                            title = "Как в приложении",
-                            subtitle = listOfNotNull(appGroup, groupSubtitle(context, appGroup)).joinToString(" · "),
-                            selected = useAppGroup,
-                            divider = false,
-                            onClick = { useAppGroup = true },
-                        )
-                    }
-                    ChoiceRow(
-                        title = ownGroup ?: "Своя группа",
-                        subtitle = if (ownGroup != null) groupSubtitle(context, ownGroup) ?: "Своя группа" else "Любая группа любого факультета",
-                        selected = !useAppGroup,
-                        divider = appGroup != null,
-                        onClick = { if (ownGroup == null) picking = true else useAppGroup = false },
-                    ) {
-                        PillButton(if (ownGroup == null) "Выбрать" else "Изменить", onClick = { picking = true })
+                            title = ownGroup ?: "Своя группа",
+                            subtitle = if (ownGroup != null) groupSubtitle(context, ownGroup) ?: "Своя группа" else "Любая группа любого факультета",
+                            selected = !useAppGroup,
+                            divider = appGroup != null,
+                            onClick = { if (ownGroup == null) picking = true else useAppGroup = false },
+                        ) {
+                            PillButton(if (ownGroup == null) "Выбрать" else "Изменить", onClick = { picking = true })
+                        }
                     }
                 }
-            }
-            val maxSub = maxOf(subgroups, subgroup ?: 0)
-            if (maxSub > 0) {
-                SettingsSection("Подгруппа") {
-                    Segmented(
-                        options = listOf<Int?>(null, 0) + (1..maxSub).toList(),
-                        selected = subgroup,
-                        label = {
-                            when (it) {
-                                null -> "Как в прил."
-                                0 -> "Все"
-                                else -> "$it"
+                val maxSub = maxOf(subgroups, subgroup ?: 0)
+                if (maxSub > 0) {
+                    SettingsSection("Подгруппа") {
+                        Segmented(
+                            options = listOf<Int?>(null, 0) + (1..maxSub).toList(),
+                            selected = subgroup,
+                            label = {
+                                when (it) {
+                                    null -> "Как в прил."
+                                    0 -> "Все"
+                                    else -> "$it"
+                                }
+                            },
+                            onSelect = { subgroup = it },
+                        )
+                        Hint("«Как в прил.» — подгруппа из настроек приложения.")
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SectionLabel("Стиль")
+                    val photoFile = draft.newPhoto?.takeIf { it.isFile } ?: currentPhoto
+                    StylePicker(
+                        selected = style,
+                        display = { now -> previewDisplay(context, group, effectiveSubgroup, now) },
+                        onSelect = {
+                            style = it
+                            // У стиля есть свои настройки или фото — сразу на экран настройки.
+                            val st = Styles.byId(context, it)
+                            if (st.needsSetup) setup = true
+                        },
+                        options = draft.options,
+                        onTheme = { key, tone ->
+                            draft = draft.copy(options = draft.options + (key to tone))
+                            if (hasGroup) onApply(config(), draft)
+                        },
+                        customFor = { st ->
+                            if (!st.usesPhoto && st.options.isEmpty()) {
+                                null
+                            } else {
+                                StyleCustom(draft.options, if (st.usesPhoto) WidgetPhotos.input(photoFile, draft.frame) else null)
                             }
                         },
-                        onSelect = { subgroup = it },
+                        refresh = draft.copy(options = draft.options - "netiTheme" - "nothingTheme"),
                     )
-                    Hint("«Как в прил.» — подгруппа из настроек приложения.")
+                    val selected = Styles.byId(context, style)
+                    if (selected.needsSetup) {
+                        PillButton(
+                            if (selected.usesPhoto) "Фото и настройки стиля" else "Настройки стиля",
+                            onClick = { setup = true },
+                            kind = PillKind.Outline,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
+                Hint("Изменения применяются сразу. Тап по виджету открывает расписание на сегодня и неделю.")
             }
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SectionLabel("Стиль")
-                val photoFile = draft.newPhoto?.takeIf { it.isFile } ?: currentPhoto
-                StylePicker(
-                    selected = style,
-                    display = { now -> previewDisplay(context, group, effectiveSubgroup, now) },
-                    onSelect = {
-                        style = it
-                        // У стиля есть свои настройки или фото — сразу на экран настройки.
-                        val st = Styles.byId(context, it)
-                        if (st.usesPhoto || st.options.isNotEmpty()) setup = true
-                    },
-                    customFor = { st ->
-                        if (!st.usesPhoto && st.options.isEmpty()) {
-                            null
-                        } else {
-                            StyleCustom(draft.options, if (st.usesPhoto) WidgetPhotos.input(photoFile, draft.frame) else null)
-                        }
-                    },
-                    refresh = draft,
-                )
-                val selected = Styles.byId(context, style)
-                if (selected.usesPhoto || selected.options.isNotEmpty()) {
-                    PillButton(
-                        if (selected.usesPhoto) "Фото и настройки стиля" else "Настройки стиля",
-                        onClick = { setup = true },
-                        kind = PillKind.Outline,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-            Hint("Изменения применяются сразу. Тап по виджету открывает расписание на сегодня и неделю.")
         }
     }
 }
+
+private enum class WidgetPage { OVERVIEW, STYLE, GROUP }
 
 /** Строка выбора в карточке: отметка, заголовок с подписью и, если нужно, кнопка справа. */
 @Composable
@@ -338,9 +356,9 @@ private fun ChoiceRow(
             .fillMaxWidth()
             .heightIn(min = 62.dp)
             .drawBehind {
-                if (divider) drawLine(c.cardBorder, Offset(0f, 0.5.dp.toPx()), Offset(size.width, 0.5.dp.toPx()), strokeWidth = 1.dp.toPx())
+                if (divider) drawLine(c.cardBorder, Offset(16.dp.toPx(), 0.5.dp.toPx()), Offset(size.width, 0.5.dp.toPx()), strokeWidth = 1.dp.toPx())
             }
-            .clickable(onClick = onClick)
+            .bounceClick(onClick = onClick)
             .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,

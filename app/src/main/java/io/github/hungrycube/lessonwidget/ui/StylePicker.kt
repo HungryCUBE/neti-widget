@@ -1,9 +1,15 @@
 package io.github.hungrycube.lessonwidget.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,9 +43,13 @@ import io.github.hungrycube.lessonwidget.render.Styles
 import io.github.hungrycube.lessonwidget.render.WidgetRenderer
 import io.github.hungrycube.lessonwidget.render.WidgetStyle
 import io.github.hungrycube.lessonwidget.ui.design.Dims
+import io.github.hungrycube.lessonwidget.ui.design.Segmented
 import io.github.hungrycube.lessonwidget.ui.design.SelectMark
 import io.github.hungrycube.lessonwidget.ui.design.Type
 import io.github.hungrycube.lessonwidget.ui.design.appColors
+import io.github.hungrycube.lessonwidget.ui.design.bounceClick
+import io.github.hungrycube.lessonwidget.ui.design.cardSurface
+import io.github.hungrycube.lessonwidget.ui.design.easeOut
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -63,6 +73,14 @@ fun rememberNow(): Long {
     return now
 }
 
+private val WidgetStyle.themeKey: String?
+    get() = options.keys.singleOrNull()?.takeIf { key ->
+        key in setOf("netiTheme", "nothingTheme") && !usesPhoto && options.getValue(key).values == listOf("light", "dark")
+    }
+
+val WidgetStyle.needsSetup: Boolean
+    get() = usesPhoto || (options.isNotEmpty() && themeKey == null)
+
 /**
  * Карточки стилей с живым превью — картинки рисует тот же код, что и виджет, на фоне-примере стиля.
  * Список строится из каталога стилей, новые появляются сами.
@@ -73,6 +91,8 @@ fun StylePicker(
     selected: String,
     display: (Long) -> WidgetDisplay,
     onSelect: (String) -> Unit,
+    onTheme: (String, String) -> Unit,
+    options: Map<String, String>,
     modifier: Modifier = Modifier,
     customFor: (WidgetStyle) -> StyleCustom? = { null },
     refresh: Any? = null,
@@ -80,26 +100,41 @@ fun StylePicker(
     val context = LocalContext.current
     val c = appColors
     val now = rememberNow()
+    val renderer = remember(context) { WidgetRenderer(context) }
+    val styles = Styles.all(context)
     val previews by produceState<Map<String, ImageBitmap>>(emptyMap(), now, refresh) {
         value = withContext(Dispatchers.Default) {
             val d = display(now)
-            val renderer = WidgetRenderer(context)
-            Styles.all(context).associate { st ->
-                st.id to renderer.render(st, d, 316f, 168f, RenderMode.PREVIEW, nowMillis = now, density = 2f, custom = customFor(st)).bitmap.asImageBitmap()
+            buildMap {
+                for (st in styles) {
+                    val key = st.themeKey
+                    if (key == null) {
+                        put(st.id, renderer.render(st, d, 316f, 168f, RenderMode.PREVIEW, nowMillis = now,
+                            density = 2f, custom = customFor(st)).bitmap.asImageBitmap())
+                    } else {
+                        for (tone in st.options.getValue(key).values) {
+                            val custom = StyleCustom(mapOf(key to tone))
+                            put("${st.id}:$tone", renderer.render(st, d, 316f, 168f, RenderMode.PREVIEW,
+                                nowMillis = now, density = 2f, custom = custom).bitmap.asImageBitmap())
+                        }
+                    }
+                }
             }
         }
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        for (st in Styles.all(context)) {
+        for (st in styles) {
+            val key = st.themeKey
+            val tone = if (key != null && options[key] == "dark") "dark" else "light"
+            val previewId = if (key == null) st.id else "${st.id}:$tone"
             val isSelected = st.id == selected
             val shape = RoundedCornerShape(Dims.styleCardRadius)
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .clip(shape)
-                    .background(c.card)
-                    .border(if (isSelected) 2.dp else 1.dp, if (isSelected) c.primary else c.cardBorder, shape)
-                    .clickable(role = Role.RadioButton, onClickLabel = "Выбрать стиль ${st.title}") { onSelect(st.id) }
+                    .bounceClick(role = Role.RadioButton, onClickLabel = "Выбрать стиль ${st.title}") { onSelect(st.id) }
+                    .then(if (isSelected) Modifier.border(2.dp, c.primary, shape) else Modifier)
+                    .cardSurface(Dims.styleCardRadius)
                     .padding(8.dp),
             ) {
                 Box(
@@ -109,8 +144,10 @@ fun StylePicker(
                         .clip(RoundedCornerShape(Dims.previewRadius))
                         .background(c.soft),
                 ) {
-                    previews[st.id]?.let {
-                        Image(it, contentDescription = "Стиль ${st.title}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    Crossfade(previewId, animationSpec = tween(230, easing = easeOut), label = "preview") { id ->
+                        previews[id]?.let {
+                            Image(it, contentDescription = "Стиль ${st.title}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                        }
                     }
                 }
                 Row(
@@ -119,6 +156,21 @@ fun StylePicker(
                 ) {
                     Text(st.title, style = Type.itemTitle, color = c.text, modifier = Modifier.weight(1f))
                     SelectMark(isSelected)
+                }
+                if (key != null) AnimatedVisibility(
+                    visible = isSelected,
+                    enter = expandVertically(tween(285, easing = easeOut), expandFrom = Alignment.Top) + fadeIn(tween(190)),
+                    exit = shrinkVertically(tween(230, easing = easeOut), shrinkTowards = Alignment.Top) + fadeOut(tween(140)),
+                ) {
+                    Segmented(
+                        options = st.options.getValue(key).values,
+                        selected = tone,
+                        label = { if (it == "dark") "Тёмная" else "Светлая" },
+                        onSelect = { if (it != tone) onTheme(key, it) },
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                        height = 36.dp,
+                        themePicker = true,
+                    )
                 }
             }
         }

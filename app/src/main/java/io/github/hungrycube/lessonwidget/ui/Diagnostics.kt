@@ -13,8 +13,10 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -31,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,6 +46,7 @@ import io.github.hungrycube.lessonwidget.ui.design.PillKind
 import io.github.hungrycube.lessonwidget.ui.design.StatusDot
 import io.github.hungrycube.lessonwidget.ui.design.Type
 import io.github.hungrycube.lessonwidget.ui.design.appColors
+import io.github.hungrycube.lessonwidget.ui.design.bounceClick
 import io.github.hungrycube.lessonwidget.widget.WidgetUpdater
 import io.github.hungrycube.lessonwidget.widget.Widgets
 import kotlinx.coroutines.launch
@@ -118,12 +122,22 @@ fun CrashReportCard() {
     var entries by remember { mutableStateOf(CrashLog.entries(context)) }
     AppCard(spacing = 10.dp) {
         if (entries.isEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+            var expanded by remember { mutableStateOf(false) }
+            Row(
+                Modifier.fillMaxWidth().bounceClick(role = Role.Button) { expanded = !expanded },
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 StatusDot(c.ok)
-                Text("Ошибок не было", style = Type.body, color = c.text)
+                Text("Ошибок не было", style = Type.body, color = c.text, modifier = Modifier.weight(1f))
+                Text(if (expanded) "Скрыть" else "Сведения", style = Type.meta, color = c.sec)
             }
-            Hint("Если виджет выглядит странно, скопируйте сведения о нём и пришлите автору.", Modifier.padding(end = 6.dp))
-            PillButton("Скопировать сведения о виджете", onClick = { copyReport(context) }, modifier = Modifier.fillMaxWidth())
+            AnimatedVisibility(expanded) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Hint("Если виджет выглядит странно, скопируйте сведения о нём и пришлите автору.", Modifier.padding(end = 6.dp))
+                    PillButton("Скопировать сведения о виджете", onClick = { copyReport(context) }, modifier = Modifier.fillMaxWidth())
+                }
+            }
         } else {
             Text(
                 if (entries.size == 1) "Последняя ошибка:" else "Последняя ошибка (всего в журнале: ${entries.size}):",
