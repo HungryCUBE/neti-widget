@@ -87,7 +87,7 @@ fun StylePicker(
     selected: String,
     display: (Long) -> WidgetDisplay,
     onSelect: (String) -> Unit,
-    onSetup: () -> Unit,
+    onSetup: (String) -> Unit,
     onTheme: (String, String) -> Unit,
     options: Map<String, String>,
     modifier: Modifier = Modifier,
@@ -99,16 +99,21 @@ fun StylePicker(
     val now = rememberNow()
     val renderer = remember(context) { WidgetRenderer(context) }
     val styles by produceState<List<WidgetStyle>>(emptyList(), context) {
-        value = withContext(Dispatchers.Default) { Styles.all(context) }
+        value = withContext(Dispatchers.Default) { Styles.gallery(context) }
     }
     val sample by produceState<WidgetDisplay?>(null, now, refresh) {
         value = withContext(Dispatchers.Default) { display(now) }
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (styles.isEmpty()) {
+            Box(Modifier.fillMaxWidth().height(Dims.previewHeight), contentAlignment = Alignment.Center) {
+                androidx.compose.material3.CircularProgressIndicator(color = c.primary)
+            }
+        }
         for (st in styles) {
             val key = st.options.entries.firstOrNull { it.value.type == "choice" }?.key
             val values = ThemeLoader.optionValues(st.options, options)
-            val preview by produceState<ImageBitmap?>(null, st, sample, values, if (st.usesPhoto) refresh else null) {
+            val preview by produceState<ImageBitmap?>(null, st, now, sample, values, if (st.usesPhoto) refresh else null) {
                 val d = sample ?: return@produceState
                 value = withContext(Dispatchers.Default) {
                     renderer.render(st, d, 316f, 168f, RenderMode.PREVIEW, nowMillis = now,
@@ -165,7 +170,7 @@ fun StylePicker(
                                 textSize = 13.sp,
                             )
                         }
-                        PillButton("Настроить", onClick = onSetup, kind = PillKind.Soft, modifier = Modifier.fillMaxWidth())
+                        PillButton("Настроить", onClick = { onSetup(st.id) }, kind = PillKind.Soft, modifier = Modifier.fillMaxWidth())
                     }
                 }
             }

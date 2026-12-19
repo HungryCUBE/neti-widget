@@ -51,7 +51,7 @@ object Widgets {
     private fun customFor(context: Context, style: WidgetStyle, appWidgetId: Int?, cfg: WidgetConfig?): StyleCustom? {
         if (style.options.isEmpty() && !style.usesPhoto) return null
         val photo = if (style.usesPhoto) {
-            WidgetPhotos.input(WidgetPhotos.fileFor(context, appWidgetId), cfg?.photo ?: io.github.hungrycube.lessonwidget.data.PhotoFrame())
+            WidgetPhotos.input(WidgetPhotos.fileFor(context, appWidgetId), cfg?.photo)
         } else {
             null
         }

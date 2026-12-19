@@ -146,6 +146,7 @@
       }
     },
     "minimalTone:gray": {
+      "backdrop": {"layers": [{"type": "solid", "color": "#45474D"}]},
       "palette": {
         "surface": "#27282A",
         "text": "#F8F8F8",
@@ -158,6 +159,7 @@
       }
     },
     "minimalTone:black": {
+      "backdrop": {"layers": [{"type": "solid", "color": "#36383E"}]},
       "palette": {
         "surface": "#000000",
         "text": "#FFFFFF",

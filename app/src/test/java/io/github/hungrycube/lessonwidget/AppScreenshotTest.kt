@@ -180,9 +180,41 @@ class AppScreenshotTest {
     fun galleryDoesNotApplyOnOpen() {
         val configs = io.github.hungrycube.lessonwidget.data.WidgetConfigs(context)
         configs.set(44, io.github.hungrycube.lessonwidget.data.WidgetConfig(style = "glass", options = mapOf("glassTone" to "frost")))
-        shot("gallery", dark = false, wait = 55) {
-            io.github.hungrycube.lessonwidget.widget.ConfigureScreen(44, { _, _ -> error("Преждевременное сохранение") }, {})
+        var saved: StyleDraft? = null
+        var saves = 0
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        activity.setContent {
+            AppTheme(dark = false) {
+                io.github.hungrycube.lessonwidget.widget.ConfigureScreen(44, { config, draft ->
+                    check(config.style == "glass")
+                    saves++
+                    saved = draft
+                }, {})
+            }
         }
+        val view = activity.window.decorView
+        val clock = shadowOf(Looper.getMainLooper())
+        fun settle() = clock.idleFor(Duration.ofMillis(500))
+        repeat(70) { idle(1); clock.idleFor(Duration.ofMillis(32)) }
+        settle()
+        val image = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(image))
+        File(out, "gallery.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        fun tap(x: Int, y: Int) {
+            val start = SystemClock.uptimeMillis()
+            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                val e = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, x * 2f, y * 2f, 0)
+                view.dispatchTouchEvent(e)
+                e.recycle()
+                clock.idleFor(Duration.ofMillis(32))
+            }
+            settle()
+        }
+        // Фиксированная ширина 390 dp, xhdpi. «Дымчатое», затем галочка в шапке.
+        tap(296, 727)
+        check(saves == 0)
+        tap(352, 36)
+        check(saves == 1 && saved?.options?.get("glassTone") == "smoke") { "saves=$saves, draft=$saved" }
     }
 
     @Test

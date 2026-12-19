@@ -65,6 +65,7 @@ import io.github.hungrycube.lessonwidget.ui.design.Type
 import io.github.hungrycube.lessonwidget.ui.design.appColors
 import io.github.hungrycube.lessonwidget.ui.design.bounceClick
 import io.github.hungrycube.lessonwidget.ui.groupSubtitle
+import io.github.hungrycube.lessonwidget.ui.draftSaver
 import io.github.hungrycube.lessonwidget.ui.previewDisplay
 import io.github.hungrycube.lessonwidget.work.RefreshScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -77,21 +78,29 @@ class ConfigureActivity : ComponentActivity() {
 
     private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
 
+    private lateinit var draftKey: String
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("draftKey", draftKey)
+        super.onSaveInstanceState(outState)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         appWidgetId = intent?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
             ?: AppWidgetManager.INVALID_APPWIDGET_ID
+        draftKey = savedInstanceState?.getString("draftKey") ?: "$appWidgetId-" + java.util.UUID.randomUUID()
         setResult(RESULT_CANCELED, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
         if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
             finish()
             return
         }
-        setContent { AppTheme { ConfigureScreen(appWidgetId, onApply = ::apply, onClose = ::close) } }
+        setContent { AppTheme { ConfigureScreen(appWidgetId, draftKey = draftKey, onApply = ::apply, onClose = ::close) } }
     }
 
     private fun close() {
-        WidgetPhotos.draft(applicationContext, "$appWidgetId").delete()
+        WidgetPhotos.draft(applicationContext, draftKey).delete()
         finish()
     }
 
@@ -101,9 +110,11 @@ class ConfigureActivity : ComponentActivity() {
         val key = "$appWidgetId"
         if (isFinishing) return
         try {
-            if (draft.newPhoto?.isFile == true) WidgetPhotos.commitDraft(app, key, key)
+            if (draft.newPhoto?.isFile == true) WidgetPhotos.commitDraft(app, draftKey, key)
         } catch (e: Exception) {
             CrashLog.record(app, "Своё фото виджета $appWidgetId", e)
+            android.widget.Toast.makeText(this, "Не удалось сохранить фото", android.widget.Toast.LENGTH_SHORT).show()
+            return
         }
         WidgetConfigs(app).set(
             appWidgetId,
@@ -113,7 +124,7 @@ class ConfigureActivity : ComponentActivity() {
             ),
         )
         if (settings.defaultGroup == null && config.group != null) settings.defaultGroup = config.group
-        WidgetPhotos.draft(app, key).delete()
+        WidgetPhotos.draft(app, draftKey).delete()
         setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
 
         val id = appWidgetId
@@ -142,7 +153,12 @@ class ConfigureActivity : ComponentActivity() {
 }
 
 @Composable
-internal fun ConfigureScreen(appWidgetId: Int, onApply: (WidgetConfig, StyleDraft) -> Unit, onClose: () -> Unit) {
+internal fun ConfigureScreen(
+    appWidgetId: Int,
+    onApply: (WidgetConfig, StyleDraft) -> Unit,
+    onClose: () -> Unit,
+    draftKey: String = "$appWidgetId",
+) {
     val context = LocalContext.current
     val c = appColors
     val settings = remember { Settings(context) }
@@ -155,8 +171,8 @@ internal fun ConfigureScreen(appWidgetId: Int, onApply: (WidgetConfig, StyleDraf
     var subgroup by rememberSaveable { mutableStateOf(existing?.subgroup) }
     var short by rememberSaveable { mutableStateOf(existing?.shortTitles ?: true) }
     var setup by rememberSaveable { mutableStateOf(false) }
-    val draftFile = remember { WidgetPhotos.draft(context, "$appWidgetId") }
-    var draft by remember {
+    val draftFile = remember { WidgetPhotos.draft(context, draftKey) }
+    var draft by rememberSaveable(stateSaver = draftSaver) {
         mutableStateOf(StyleDraft(existing?.options.orEmpty(), existing?.photo ?: PhotoFrame()))
     }
     val currentPhoto = WidgetPhotos.fileFor(context, appWidgetId)
@@ -235,7 +251,6 @@ internal fun ConfigureScreen(appWidgetId: Int, onApply: (WidgetConfig, StyleDraf
                 if (existing != null && !picking) {
                     PillButton("Открыть расписание", onClick = {
                         context.startActivity(openAppIntent(context, appWidgetId, existing.group ?: appGroup))
-                        onClose()
                     }, modifier = Modifier.fillMaxWidth())
                 }
                 SettingsSection("Группа") {
@@ -285,7 +300,7 @@ internal fun ConfigureScreen(appWidgetId: Int, onApply: (WidgetConfig, StyleDraf
                         selected = style,
                         display = { now -> previewDisplay(context, group, effectiveSubgroup, now, short) },
                         onSelect = { style = it },
-                        onSetup = { setup = true },
+                        onSetup = { style = it; setup = true },
                         options = draft.options,
                         onTheme = { key, tone ->
                             draft = draft.copy(options = draft.options + (key to tone))

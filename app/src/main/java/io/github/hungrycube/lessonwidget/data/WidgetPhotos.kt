@@ -171,12 +171,13 @@ object WidgetPhotos {
         draft(context, key).delete()
     }
 
-    /** Удаляет фото виджетов, которых больше нет, и все черновики. Фото по умолчанию остаётся. */
+    /** Сохраняет черновики открытых редакторов и старое фото для переноса настроек. */
     fun cleanup(context: Context, widgetIds: Set<Int>) {
         dir(context).listFiles()?.forEach { f ->
             val name = f.name.removeSuffix(".jpg")
             val keep = name == DEFAULT || name.toIntOrNull()?.let { it in widgetIds } == true
-            if (!keep) f.delete()
+            val freshDraft = name.endsWith(DRAFT) && System.currentTimeMillis() - f.lastModified() < 86_400_000L
+            if (!keep && !freshDraft) f.delete()
         }
     }
 }

@@ -97,10 +97,12 @@ class WidgetConfigs(private val context: Context) {
         config.copy(options = options).also { set(appWidgetId, it) }
     }
 
-    fun set(appWidgetId: Int, config: WidgetConfig) =
-        prefs.edit { putString(key(appWidgetId), json.encodeToString(WidgetConfig.serializer(), config.copy(shortTitles = config.shortTitles ?: true))) }
+    fun set(appWidgetId: Int, config: WidgetConfig) = synchronized(prefs) {
+        val saved = config.copy(shortTitles = config.shortTitles ?: true)
+        prefs.edit { putString(key(appWidgetId), json.encodeToString(WidgetConfig.serializer(), saved)) }
+    }
 
-    fun remove(appWidgetId: Int) = prefs.edit { remove(key(appWidgetId)) }
+    fun remove(appWidgetId: Int) = synchronized(prefs) { prefs.edit { remove(key(appWidgetId)) } }
 
     fun ids(): List<Int> = prefs.all.keys.mapNotNull { it.removePrefix("w_").toIntOrNull() }
 

@@ -127,7 +127,18 @@ object Styles {
 
     fun all(context: Context): List<WidgetStyle> = catalog(context).styles
 
-    /** Стиль по id; если его нет или файл сломан — стиль по умолчанию. */
+    /** Встроенные стили уже проверены при сборке. Полная проверка нужна для импорта. */
+    fun gallery(context: Context): List<WidgetStyle> {
+        catalog?.let { return it.styles }
+        if (userDir(context).listFiles()?.any { it.extension == "json" } == true) return all(context)
+        val files = context.assets.list(ASSET_DIR).orEmpty().filter { it.endsWith(".json") }
+        if (files.isEmpty()) return all(context)
+        return files.map { file ->
+            val id = file.removeSuffix(".json")
+            byId(context, id).takeIf { it.id == id } ?: return all(context)
+        }.sortedWith(compareBy<WidgetStyle> { it.order }.thenBy { it.title })
+    }
+
     private val bundled = ConcurrentHashMap<String, WidgetStyle>()
 
     // При старте по будильнику загружаем только выбранный встроенный стиль.

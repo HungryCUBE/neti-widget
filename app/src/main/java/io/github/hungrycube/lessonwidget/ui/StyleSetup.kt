@@ -49,6 +49,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -100,6 +102,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+internal val draftSaver = listSaver<StyleDraft, Any>(
+    save = { listOf(HashMap(it.options), it.frame.focusX, it.frame.focusY, it.frame.flip, it.newPhoto?.path.orEmpty()) },
+    restore = {
+        @Suppress("UNCHECKED_CAST")
+        StyleDraft(it[0] as Map<String, String>, PhotoFrame(it[1] as Float, it[2] as Float, it[3] as Boolean),
+            (it[4] as String).takeIf(String::isNotEmpty)?.let { path -> File(path).takeIf { file -> file.isFile } })
+    },
+)
+
 /** Что выбрано на экране настройки стиля: значения настроек, кадр фото и, если выбрали новое фото, — его черновик. */
 data class StyleDraft(val options: Map<String, String>, val frame: PhotoFrame, val newPhoto: File? = null)
 
@@ -127,9 +138,12 @@ fun StyleSetupScreen(
     val c = appColors
     val scope = rememberCoroutineScope()
     val now = rememberNow()
-    var options by remember { mutableStateOf(ThemeLoader.optionValues(style.options, initial.options)) }
-    var frame by remember { mutableStateOf(initial.frame) }
-    var newPhoto by remember { mutableStateOf(initial.newPhoto?.takeIf { it.isFile }) }
+    var local by rememberSaveable(style.id, stateSaver = draftSaver) {
+        mutableStateOf(initial.copy(options = ThemeLoader.optionValues(style.options, initial.options)))
+    }
+    val options = local.options
+    val frame = local.frame
+    val newPhoto = local.newPhoto
     var version by remember { mutableIntStateOf(0) }
     var importing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -174,9 +188,8 @@ fun StyleSetupScreen(
             }
             importing = false
             if (ok) {
-                newPhoto = draftFile
+                local = local.copy(newPhoto = draftFile, frame = PhotoFrame(flip = frame.flip))
                 version++
-                frame = PhotoFrame(flip = frame.flip)
             } else {
                 error = "Не получилось открыть это фото. Попробуйте другое."
             }
@@ -186,12 +199,12 @@ fun StyleSetupScreen(
     fun close() {
         if (closing) return
         closing = true
-        onChange(StyleDraft(options, frame, newPhoto))
+        onChange(local)
         onBack()
     }
     fun pickPhoto() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     val clear = options["nothingBg"] == "clear" || options["minimalBg"] == "clear"
-    val backdrop by produceState<ImageBitmap?>(null, style, options) {
+    val backdrop by produceState<ImageBitmap?>(null, style, options.filterKeys { style.options[it]?.type == "choice" }) {
         value = withContext(Dispatchers.Default) { WidgetRenderer(context).previewBackdrop(style, options).asImageBitmap() }
     }
     // Пока фото нет, нажатие в любом месте превью открывает галерею.
@@ -203,7 +216,7 @@ fun StyleSetupScreen(
     Column(Modifier.fillMaxSize().background(c.bg)) {
         ScreenHeader(style.title, ::close, divider = showDivider) {
             if (onDone != null) CircleButton(LucideIcons.check, "Готово", enabled = !importing, onClick = {
-                onDone(StyleDraft(options, frame, newPhoto))
+                onDone(local)
             })
         }
         Column(
@@ -236,12 +249,13 @@ fun StyleSetupScreen(
                             ) { change, amount ->
                                 change.consume()
                                 // Палец тянет фото: кадр сдвигается в обратную сторону, в пикселях фото.
+                                val frame = local.frame
                                 val input = PhotoInput(bmp, frame.focusX, frame.focusY, frame.flip)
                                 val crop = input.crop(aspect)
                                 val kx = crop.width().toFloat() / size.width / bmp.width
                                 val ky = crop.height().toFloat() / size.height / bmp.height
                                 val (x, y) = input.clampFocus(aspect, frame.focusX - amount.x * kx, frame.focusY - amount.y * ky)
-                                frame = frame.copy(focusX = x, focusY = y)
+                                local = local.copy(frame = frame.copy(focusX = x, focusY = y))
                             }
                         },
                     contentAlignment = Alignment.Center,
@@ -303,7 +317,7 @@ fun StyleSetupScreen(
                         CircleButton(
                             LucideIcons.flip,
                             "Отразить фото",
-                            onClick = { frame = frame.copy(flip = !frame.flip, focusX = 1f - frame.focusX) },
+                            onClick = { local = local.copy(frame = frame.copy(flip = !frame.flip, focusX = 1f - frame.focusX)) },
                             enabled = bitmap != null,
                             size = Dims.pillTall,
                             iconSize = 18.dp,
@@ -322,7 +336,7 @@ fun StyleSetupScreen(
                         for ((name, o) in style.options) {
                             if (name == style.id + "Hue" && options[style.id + "Accent"] != "custom") continue
                             if (name == "netiAccent" && options["netiTags"] == "mono") continue
-                            val update = { v: String -> options = options + (name to v) }
+                            val update = { v: String -> local = local.copy(options = local.options + (name to v)) }
                             if (o.type == "choice" && o.values.size <= 3) {
                                 OptionRow(o, options[name].orEmpty(), update)
                             } else {
@@ -337,7 +351,7 @@ fun StyleSetupScreen(
                 if (!style.usesPhoto && style.options.isNotEmpty()) {
                     Text("Вернуть исходное оформление", style = Type.label, color = c.primary,
                         modifier = Modifier.padding(top = 12.dp).bounceClick {
-                            options = ThemeLoader.optionValues(style.options, emptyMap())
+                            local = local.copy(options = ThemeLoader.optionValues(style.options, emptyMap()))
                         }.padding(vertical = 14.dp))
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
